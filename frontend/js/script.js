@@ -45,24 +45,24 @@ function showMessage(message, isError = false) {
 }
 
 
-function getMediaType(file) {
 
+function getMediaType(file) {
     const mimeType = (file.type || "").toLowerCase();
     const extension = file.name.split(".").pop().toLowerCase();
 
-    // Check MIME type first
+    const imageExtensions = ["jpg", "jpeg", "png", "webp"];
+    const videoExtensions = ["mp4", "mov", "avi"];
+    const audioExtensions = ["mp3", "wav", "m4a", "ogg", "mpeg", "mpga"];
+
+    // Use the file extension first
+    if (audioExtensions.includes(extension)) return "audio";
+    if (imageExtensions.includes(extension)) return "image";
+    if (videoExtensions.includes(extension)) return "video";
+
+    // MIME type fallback
     if (mimeType.startsWith("image/")) return "image";
     if (mimeType.startsWith("video/")) return "video";
     if (mimeType.startsWith("audio/")) return "audio";
-
-    // Fallback: check file extension
-    const imageExtensions = ["jpg", "jpeg", "png", "webp"];
-    const videoExtensions = ["mp4", "mov", "avi"];
-    const audioExtensions = ["mp3", "wav", "m4a", "ogg"];
-
-    if (imageExtensions.includes(extension)) return "image";
-    if (videoExtensions.includes(extension)) return "video";
-    if (audioExtensions.includes(extension)) return "audio";
 
     return null;
 }
