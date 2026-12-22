@@ -1,94 +1,82 @@
 
-/* =================================
-   ELS MEDIA UPLOAD SYSTEM
-================================= */
+// ELS - Evidence Localization System
+// Frontend to Flask Backend Integration
 
-console.log("ELS Application Loaded Successfully!");
-
-
-// ELEMENTS
-
-const mediaInput = document.getElementById("mediaInput");
+const API_URL = "https://infinity-tizd.onrender.com/api/upload";
 
 const dropZone = document.getElementById("dropZone");
-
-const mediaTabs = document.querySelectorAll(".media-tab");
-
+const mediaInput = document.getElementById("mediaInput");
 const fileInfo = document.getElementById("fileInfo");
-
 const selectedFile = document.getElementById("selectedFile");
-
-const fileName = document.getElementById("fileName");
-
-const fileSize = document.getElementById("fileSize");
-
 const fileIcon = document.getElementById("fileIcon");
-
-const mediaPreview = document.getElementById("mediaPreview");
-
+const fileName = document.getElementById("fileName");
+const fileSize = document.getElementById("fileSize");
 const removeFile = document.getElementById("removeFile");
-
+const mediaPreview = document.getElementById("mediaPreview");
 const analyzeBtn = document.getElementById("analyzeBtn");
-
 const uploadMessage = document.getElementById("uploadMessage");
 
-
-// CURRENT STATE
-
 let currentType = "image";
-
 let currentFile = null;
-
 let previewURL = null;
 
-
-// SUPPORTED FILE TYPES
-
 const mediaFormats = {
-
     image: {
-        extensions: [".jpg", ".jpeg", ".png", ".webp"],
-        accept: "image/jpeg,image/png,image/webp",
+        extensions: ["jpg", "jpeg", "png", "webp"],
         maxSize: 10 * 1024 * 1024,
-        icon: "🖼️",
-        description: "Supported formats: JPG, PNG, WEBP"
+        accept: ".jpg,.jpeg,.png,.webp"
     },
-
     video: {
-        extensions: [".mp4", ".mov", ".avi"],
-        accept: "video/mp4,video/quicktime,video/x-msvideo",
+        extensions: ["mp4", "mov", "avi"],
         maxSize: 100 * 1024 * 1024,
-        icon: "🎬",
-        description: "Supported formats: MP4, MOV, AVI"
+        accept: ".mp4,.mov,.avi"
     },
-
     audio: {
-        extensions: [".mp3", ".wav", ".m4a", ".ogg"],
-        accept: "audio/mpeg,audio/wav,audio/mp4,audio/ogg",
+        extensions: ["mp3", "wav", "m4a", "ogg"],
         maxSize: 25 * 1024 * 1024,
-        icon: "🎙️",
-        description: "Supported formats: MP3, WAV, M4A, OGG"
+        accept: ".mp3,.wav,.m4a,.ogg"
     }
-
 };
 
-
-// FORMAT FILE SIZE
-
+// Display file size
 function formatFileSize(bytes) {
-
     return (bytes / (1024 * 1024)).toFixed(2) + " MB";
-
 }
 
+// Display upload messages
+function showMessage(message, type = "info") {
+    uploadMessage.textContent = message;
+    uploadMessage.dataset.status = type;
+}
 
-// CHANGE MEDIA CATEGORY
+// Clear previous preview
+function clearPreview() {
+    if (previewURL) {
+        URL.revokeObjectURL(previewURL);
+        previewURL = null;
+    }
 
-mediaTabs.forEach(tab => {
+    mediaPreview.innerHTML = "";
+    mediaPreview.style.display = "none";
+}
 
+// Reset selected file
+function resetFile() {
+    currentFile = null;
+    mediaInput.value = "";
+
+    selectedFile.style.display = "none";
+    analyzeBtn.disabled = true;
+
+    clearPreview();
+
+    showMessage("Select a media file to continue.");
+}
+
+// Select media category
+document.querySelectorAll(".media-tab").forEach(tab => {
     tab.addEventListener("click", () => {
-
-        mediaTabs.forEach(item => {
+        document.querySelectorAll(".media-tab").forEach(item => {
             item.classList.remove("active");
         });
 
@@ -98,224 +86,173 @@ mediaTabs.forEach(tab => {
 
         mediaInput.accept = mediaFormats[currentType].accept;
 
-        fileInfo.textContent =
-            mediaFormats[currentType].description;
-
-        clearSelectedFile();
-
+        resetFile();
     });
-
 });
 
+// Validate and display selected file
+function handleFile(file) {
+    if (!file) return;
 
-// FILE VALIDATION
-
-function validateFile(file) {
-
+    const extension = file.name.split(".").pop().toLowerCase();
     const settings = mediaFormats[currentType];
 
-    const extension = "." + file.name.split(".").pop().toLowerCase();
-
     if (!settings.extensions.includes(extension)) {
-
-        return "Invalid file format for " + currentType + ".";
-
+        showMessage(
+            "Invalid file format for " + currentType + ".",
+            "error"
+        );
+        return;
     }
 
     if (file.size === 0) {
-
-        return "The selected file is empty.";
-
+        showMessage("The selected file is empty.", "error");
+        return;
     }
 
     if (file.size > settings.maxSize) {
-
-        return "File is too large. Maximum allowed size is " +
-            formatFileSize(settings.maxSize) + ".";
-
-    }
-
-    return null;
-
-}
-
-
-// HANDLE FILE SELECTION
-
-function handleFile(file) {
-
-    if (!file) return;
-
-    const error = validateFile(file);
-
-    if (error) {
-
-        alert(error);
-
-        mediaInput.value = "";
-
+        showMessage(
+            "File exceeds the allowed size limit.",
+            "error"
+        );
         return;
-
     }
 
-    clearSelectedFile();
+    clearPreview();
 
     currentFile = file;
 
-    previewURL = URL.createObjectURL(file);
-
     selectedFile.style.display = "flex";
-
     fileName.textContent = file.name;
-
     fileSize.textContent = formatFileSize(file.size);
 
-    fileIcon.textContent = mediaFormats[currentType].icon;
+    const icons = {
+        image: "🖼️",
+        video: "🎬",
+        audio: "🎵"
+    };
 
-    analyzeBtn.disabled = false;
+    fileIcon.textContent = icons[currentType];
 
-    uploadMessage.textContent =
-        "File selected successfully. Ready for the next stage.";
-
-    showPreview(file);
-
-}
-
-
-// SHOW PREVIEW
-
-function showPreview(file) {
-
-    mediaPreview.innerHTML = "";
-
-    mediaPreview.style.display = "block";
+    previewURL = URL.createObjectURL(file);
 
     let previewElement;
 
     if (currentType === "image") {
-
         previewElement = document.createElement("img");
-
         previewElement.alt = "Selected image preview";
-
-        previewElement.src = previewURL;
-
-    }
-
-    else if (currentType === "video") {
-
+    } else if (currentType === "video") {
         previewElement = document.createElement("video");
-
-        previewElement.src = previewURL;
-
         previewElement.controls = true;
-
-    }
-
-    else {
-
+    } else {
         previewElement = document.createElement("audio");
-
-        previewElement.src = previewURL;
-
         previewElement.controls = true;
-
     }
 
+    previewElement.src = previewURL;
     mediaPreview.appendChild(previewElement);
+    mediaPreview.style.display = "block";
 
+    analyzeBtn.disabled = false;
+
+    showMessage("File ready to upload.");
 }
 
-
-// FILE INPUT
-
+// Browse and select file
 mediaInput.addEventListener("change", event => {
-
-    const file = event.target.files[0];
-
-    handleFile(file);
-
+    handleFile(event.target.files[0]);
 });
 
+// Open file picker from upload area
+dropZone.addEventListener("click", event => {
+    if (event.target.closest("#removeFile")) return;
+    if (event.target.closest("#mediaInput")) return;
 
-// DRAG AND DROP
+    mediaInput.click();
+});
 
+// Drag and drop support
 dropZone.addEventListener("dragover", event => {
-
     event.preventDefault();
-
     dropZone.classList.add("drag-over");
-
 });
-
 
 dropZone.addEventListener("dragleave", () => {
-
     dropZone.classList.remove("drag-over");
-
 });
 
-
 dropZone.addEventListener("drop", event => {
-
     event.preventDefault();
-
     dropZone.classList.remove("drag-over");
 
     const file = event.dataTransfer.files[0];
 
     handleFile(file);
-
 });
 
+// Remove selected file
+removeFile.addEventListener("click", event => {
+    event.stopPropagation();
+    resetFile();
+});
 
-// REMOVE FILE
+// Upload file to Flask backend
+analyzeBtn.addEventListener("click", async () => {
 
-function clearSelectedFile() {
-
-    currentFile = null;
-
-    if (previewURL) {
-
-        URL.revokeObjectURL(previewURL);
-
-        previewURL = null;
-
+    if (!currentFile) {
+        showMessage("Please select a file first.", "error");
+        return;
     }
 
-    selectedFile.style.display = "none";
+    const formData = new FormData();
 
-    mediaPreview.style.display = "none";
-
-    mediaPreview.innerHTML = "";
+    // Flask expects the field name "file"
+    formData.append("file", currentFile);
 
     analyzeBtn.disabled = true;
+    analyzeBtn.textContent = "Uploading...";
 
-    mediaInput.value = "";
+    showMessage("Uploading your media to ELS backend...");
 
-    uploadMessage.textContent =
-        "Select a media file to continue.";
+    try {
+        const response = await fetch(API_URL, {
+            method: "POST",
+            body: formData
+        });
 
-}
+        const result = await response.json();
 
+        if (!response.ok) {
+            throw new Error(result.message || "Upload failed.");
+        }
 
-removeFile.addEventListener("click", clearSelectedFile);
+        showMessage(
+            "Upload successful! Your file is received by ELS. " +
+            "Analysis is not yet implemented.",
+            "success"
+        );
 
+        console.log("ELS Upload Response:", result);
 
-// PREPARE FOR ANALYSIS
+        analyzeBtn.textContent = "Uploaded Successfully";
 
-analyzeBtn.addEventListener("click", () => {
+    } catch (error) {
 
-    if (!currentFile) return;
+        console.error("ELS Upload Error:", error);
 
-    uploadMessage.textContent =
-        "Upload interface verified. Backend and AI analysis integration is the next development stage.";
+        showMessage(
+            "Upload error: " + error.message,
+            "error"
+        );
 
-    alert(
-        "Your file has been selected successfully!\n\n" +
-        "Media Type: " + currentType.toUpperCase() +
-        "\nFile: " + currentFile.name +
-        "\n\nAI analysis will be connected in the backend development phase."
-    );
-
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Upload & Analyze";
+    }
 });
+
+// Initial setup
+mediaInput.accept = mediaFormats.image.accept;
+selectedFile.style.display = "none";
+mediaPreview.style.display = "none";
+
+console.log("ELS frontend connected to Flask backend.");
