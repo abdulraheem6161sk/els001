@@ -48,6 +48,106 @@ function showMessage(message, type = "info") {
     uploadMessage.textContent = message;
     uploadMessage.dataset.status = type;
 }
+// Display backend processing results
+function displayProcessingResults(result) {
+
+    // Remove previous results
+    const oldResults = document.getElementById("elsResults");
+
+    if (oldResults) {
+        oldResults.remove();
+    }
+
+    const resultsContainer = document.createElement("section");
+    resultsContainer.id = "elsResults";
+
+    resultsContainer.style.marginTop = "25px";
+    resultsContainer.style.padding = "20px";
+    resultsContainer.style.border = "1px solid #ddd";
+    resultsContainer.style.borderRadius = "12px";
+    resultsContainer.style.background = "#ffffff";
+
+    const heading = document.createElement("h2");
+    heading.textContent = "ELS Analysis Report";
+    resultsContainer.appendChild(heading);
+
+    const status = document.createElement("p");
+    status.textContent = "Preprocessing: " +
+        (result.analysis_status || "Completed");
+    resultsContainer.appendChild(status);
+
+    const detection = document.createElement("p");
+    detection.textContent = "Deepfake Detection: " +
+        (result.detection_status || "Not implemented yet");
+    resultsContainer.appendChild(detection);
+
+    const processing = result.processing;
+
+    if (processing) {
+        const processingHeading = document.createElement("h3");
+        processingHeading.textContent = "Processing Results";
+        resultsContainer.appendChild(processingHeading);
+
+        // Display nested objects and arrays safely
+        function addDetails(parent, data) {
+
+            if (Array.isArray(data)) {
+                const list = document.createElement("ul");
+
+                data.forEach(item => {
+                    const listItem = document.createElement("li");
+
+                    if (typeof item === "object" && item !== null) {
+                        addDetails(listItem, item);
+                    } else {
+                        listItem.textContent = String(item);
+                    }
+
+                    list.appendChild(listItem);
+                });
+
+                parent.appendChild(list);
+                return;
+            }
+
+            if (typeof data === "object" && data !== null) {
+                const list = document.createElement("ul");
+
+                Object.entries(data).forEach(([key, value]) => {
+                    const item = document.createElement("li");
+
+                    const label = document.createElement("strong");
+
+                    label.textContent = key
+                        .replaceAll("_", " ")
+                        .replace(/\b\w/g, letter => letter.toUpperCase())
+                        + ": ";
+
+                    item.appendChild(label);
+
+                    if (typeof value === "object" && value !== null) {
+                        addDetails(item, value);
+                    } else {
+                        item.appendChild(
+                            document.createTextNode(String(value))
+                        );
+                    }
+
+                    list.appendChild(item);
+                });
+
+                parent.appendChild(list);
+            }
+        }
+
+        addDetails(resultsContainer, processing);
+    }
+
+    uploadMessage.insertAdjacentElement(
+        "afterend",
+        resultsContainer
+    );
+}
 
 // Clear previous preview
 function clearPreview() {
