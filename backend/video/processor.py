@@ -1,6 +1,11 @@
 
+
 import os
 import cv2
+import tempfile
+
+from backend.image.detector import detect_image
+from backend.image.localizer import generate_image_evidence
 
 
 def analyze_video(file_path):
@@ -16,44 +21,161 @@ def analyze_video(file_path):
     try:
         fps = video.get(cv2.CAP_PROP_FPS)
         total_frames = int(video.get(cv2.CAP_PROP_FRAME_COUNT))
+
         width = int(video.get(cv2.CAP_PROP_FRAME_WIDTH))
         height = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
-        duration = (
-            total_frames / fps
-            if fps and fps > 0
-            else 0
-        )
+        duration = total_frames / fps if fps > 0 else 0
 
-        # Extract at most 5 frames, spaced across the video
-        frame_count = 0
-        extracted_frames = []
+        if total_frames <= 0:
+            raise ValueError("Video contains no readable frames")
 
-        if total_frames > 0:
-            sample_positions = [
-                int(total_frames * fraction)
-                for fraction in [0, 0.25, 0.50, 0.75, 0.90]
-            ]
+        # Step 1: Select five frames
+        fractions = [0, 0.25, 0.50, 0.75, 0.90]
 
-            for position in sample_positions:
+        sample_positions = sorted(set(
+            min(total_frames - 1, int(total_frames * fraction))
+            for fraction in fractions
+        ))
+
+        frame_results = []
+
+        # Step 2: Extract and analyze frames
+        with tempfile.TemporaryDirectory() as temp_dir:
+
+            for index, position in enumerate(sample_positions):
+
                 video.set(cv2.CAP_PROP_POS_FRAMES, position)
 
                 success, frame = video.read()
 
-                if success:
-                    extracted_frames.append({
+                if not success:
+                    continue
+
+                frame_path = os.path.join(
+                    temp_dir,
+                    f"frame_{index}.jpg"
+                )
+
+                saved = cv2.imwrite(frame_path, frame)
+
+                if not saved:
+                    continue
+
+                try:
+                    detection = detect_image(frame_path)
+
+                    score = detection.get("ai_generated_score")
+
+                    if score is None:
+                        score = (
+                            float(detection["score_percentage"]) / 100
+                        )
+
+                    score = max(0.0, min(1.0, float(score)))
+
+                    frame_results.append({
                         "frame_number": position,
                         "timestamp_seconds": round(
                             position / fps, 2
                         ) if fps > 0 else 0,
                         "width": int(frame.shape[1]),
-                        "height": int(frame.shape[0])
+                        "height": int(frame.shape[0]),
+                        "ai_detection": detection,
+                        "ai_generated_score": score,
+                        "score_percentage": round(score * 100, 2),
+                        "analysis_status": "success"
                     })
 
-        frame_count = len(extracted_frames)
+                except Exception as error:
+                    frame_results.append({
+                        "frame_number": position,
+                        "timestamp_seconds": round(
+                            position / fps, 2
+                        ) if fps > 0 else 0,
+                        "analysis_status": "failed",
+                        "error": str(error)
+                    })
+
+            # Step 3: Collect successful detections
+            successful_frames = [
+                frame for frame in frame_results
+                if frame["analysis_status"] == "success"
+            ]
+
+            if not successful_frames:
+                raise RuntimeError(
+                    "No video frames could be analyzed successfully"
+                )
+
+            # Step 4: Calculate average frame score
+            scores = [
+                frame["ai_generated_score"]
+                for frame in successful_frames
+            ]
+
+            average_score = sum(scores) / len(scores)
+
+            highest_frame = max(
+                successful_frames,
+                key=lambda frame: frame["ai_generated_score"]
+            )
+
+            # Step 5: Localize the highest-scoring sampled frame
+            localization_result = None
+            localization_status = "failed"
+
+            try:
+                target_position = highest_frame["frame_number"]
+
+                video.set(
+                    cv2.CAP_PROP_POS_FRAMES,
+                    target_position
+                )
+
+                success, target_frame = video.read()
+
+                if not success:
+                    raise RuntimeError(
+                        "Unable to reload the selected frame"
+                    )
+
+                target_path = os.path.join(
+                    temp_dir,
+                    "localization_frame.jpg"
+                )
+
+                if not cv2.imwrite(target_path, target_frame):
+                    raise RuntimeError(
+                        "Unable to save frame for localization"
+                    )
+
+                localization_result = generate_image_evidence(
+                    target_path,
+                    highest_frame["ai_generated_score"],
+                    grid_size=3
+                )
+
+                localization_status = "success"
+
+            except Exception as error:
+                localization_result = {
+                    "message": "Frame localization could not be completed.",
+                    "error": str(error)
+                }
+
+        # Step 6: Interpret the average score
+        interpretation = (
+            "Higher AI-generated likelihood"
+            if average_score >= 0.5
+            else "Lower AI-generated likelihood"
+        )
 
         return {
             "processing_status": "success",
+            "detection_status": "success",
+            "localization_status": localization_status,
+
             "video_information": {
                 "width": width,
                 "height": height,
@@ -61,9 +183,34 @@ def analyze_video(file_path):
                 "total_frames": total_frames,
                 "duration_seconds": round(duration, 2)
             },
-            "extracted_frames": extracted_frames,
-            "extracted_frame_count": frame_count,
-            "message": "Video frame extraction completed."
+
+            "ai_detection": {
+                "model": "CommunityForensics-DeepfakeDet-ViT-INT8",
+                "ai_generated_score": round(average_score, 4),
+                "score_percentage": round(
+                    average_score * 100, 2
+                ),
+                "interpretation": interpretation,
+                "aggregation_method": "Average of successfully analyzed sampled frames",
+                "warning": (
+                    "This is a model estimate based on sampled frames, "
+                    "not definitive proof of video manipulation or authenticity."
+                )
+            },
+
+            "frame_analysis": frame_results,
+
+            "frames_analyzed": len(successful_frames),
+
+            "highest_scoring_frame": {
+                "frame_number": highest_frame["frame_number"],
+                "timestamp_seconds": highest_frame["timestamp_seconds"],
+                "score_percentage": highest_frame["score_percentage"]
+            },
+
+            "evidence_localization": localization_result,
+
+            "message": "Video frame detection and evidence localization completed."
         }
 
     finally:
