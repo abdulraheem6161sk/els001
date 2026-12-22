@@ -10,7 +10,7 @@ def analyze_image(file_path):
     if not os.path.exists(file_path):
         raise FileNotFoundError("Image file not found")
 
-    # Step 1: Validate the uploaded image
+    # Step 1: Validate image
     with Image.open(file_path) as img:
         img.verify()
 
@@ -28,7 +28,6 @@ def analyze_image(file_path):
 
         rgb_image = img.convert("RGB")
 
-        # Step 3: Calculate basic visual statistics
         statistics = ImageStat.Stat(rgb_image)
         channel_means = statistics.mean
 
@@ -47,18 +46,19 @@ def analyze_image(file_path):
             "average_blue": round(channel_means[2], 2)
         }
 
-    # Step 4: Run AI image detection
+    # Step 3: Run AI detection
     try:
         detection_result = detect_image(file_path)
         detection_status = "success"
 
-    except Exception:
+    except Exception as error:
         detection_result = {
-            "message": "AI detection could not be completed."
+            "message": "AI detection failed.",
+            "error": str(error)
         }
         detection_status = "failed"
 
-    # Step 5: Return combined results
+    # Step 4: Return complete results
     return {
         "processing_status": "success",
         "detection_status": detection_status,
