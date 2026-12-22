@@ -132,6 +132,12 @@ function selectFile(file) {
     if (!file) return;
 
     const type = getMediaType(file);
+    console.log("AUDIO DEBUG:", {
+    name: file.name,
+    mimeType: file.type,
+    detectedType: type,
+    selectedMediaType: selectedMediaType
+});
 
     if (!type || type !== selectedMediaType) {
 
