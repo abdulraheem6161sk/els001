@@ -1,3 +1,4 @@
+
 import base64
 import os
 import cv2
@@ -41,7 +42,7 @@ def analyze_video(file_path):
 
         with tempfile.TemporaryDirectory() as temp_dir:
 
-            # Step 2: Detect AI-generated content in sampled frames
+            # Step 2: Analyze sampled frames
             for index, position in enumerate(sample_positions):
 
                 video.set(cv2.CAP_PROP_POS_FRAMES, position)
@@ -135,33 +136,38 @@ def analyze_video(file_path):
                     raise RuntimeError(
                         "Unable to reload the selected frame"
                     )
-# Prepare selected frame for frontend visualization
-preview_frame = target_frame.copy()
 
-preview_height, preview_width = preview_frame.shape[:2]
+                # Prepare selected frame for frontend visualization
+                preview_frame = target_frame.copy()
 
-scale = min(1.0, 1000 / max(preview_width, preview_height))
+                preview_height, preview_width = preview_frame.shape[:2]
 
-if scale < 1.0:
-    preview_frame = cv2.resize(
-        preview_frame,
-        (
-            int(preview_width * scale),
-            int(preview_height * scale)
-        )
-    )
+                scale = min(
+                    1.0,
+                    1000 / max(preview_width, preview_height)
+                )
 
-encoded_success, encoded_image = cv2.imencode(
-    ".jpg",
-    preview_frame,
-    [int(cv2.IMWRITE_JPEG_QUALITY), 75]
-)
+                if scale < 1.0:
+                    preview_frame = cv2.resize(
+                        preview_frame,
+                        (
+                            int(preview_width * scale),
+                            int(preview_height * scale)
+                        )
+                    )
 
-if encoded_success:
-    selected_frame_image = (
-        "data:image/jpeg;base64,"
-        + base64.b64encode(encoded_image).decode("utf-8")
-    )
+                encoded_success, encoded_image = cv2.imencode(
+                    ".jpg",
+                    preview_frame,
+                    [int(cv2.IMWRITE_JPEG_QUALITY), 75]
+                )
+
+                if encoded_success:
+                    selected_frame_image = (
+                        "data:image/jpeg;base64,"
+                        + base64.b64encode(encoded_image).decode("utf-8")
+                    )
+
                 target_path = os.path.join(
                     temp_dir,
                     "localization_frame.jpg"
@@ -214,7 +220,7 @@ if encoded_success:
                 ),
                 "interpretation": interpretation,
                 "aggregation_method": (
-                    "Average of successfully analyzed three sampled frames"
+                    "Average of successfully analyzed sampled frames"
                 ),
                 "warning": (
                     "This is a model estimate based on sampled frames, "
@@ -231,6 +237,7 @@ if encoded_success:
                 "timestamp_seconds": highest_frame["timestamp_seconds"],
                 "score_percentage": highest_frame["score_percentage"]
             },
+
             "selected_frame_image": selected_frame_image,
 
             "evidence_localization": localization_result,
