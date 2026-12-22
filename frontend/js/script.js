@@ -162,6 +162,11 @@ function clearPreview() {
 
 // Reset selected file
 function resetFile() {
+    const oldResults = document.getElementById("elsResults");
+
+if (oldResults) {
+    oldResults.remove();
+}
     currentFile = null;
     mediaInput.value = "";
 
