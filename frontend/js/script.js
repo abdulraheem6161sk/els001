@@ -44,10 +44,25 @@ function showMessage(message, isError = false) {
     uploadMessage.style.color = isError ? "red" : "green";
 }
 
+
 function getMediaType(file) {
-    if (file.type.startsWith("image/")) return "image";
-    if (file.type.startsWith("video/")) return "video";
-    if (file.type.startsWith("audio/")) return "audio";
+
+    const mimeType = (file.type || "").toLowerCase();
+    const extension = file.name.split(".").pop().toLowerCase();
+
+    // Check MIME type first
+    if (mimeType.startsWith("image/")) return "image";
+    if (mimeType.startsWith("video/")) return "video";
+    if (mimeType.startsWith("audio/")) return "audio";
+
+    // Fallback: check file extension
+    const imageExtensions = ["jpg", "jpeg", "png", "webp"];
+    const videoExtensions = ["mp4", "mov", "avi"];
+    const audioExtensions = ["mp3", "wav", "m4a", "ogg"];
+
+    if (imageExtensions.includes(extension)) return "image";
+    if (videoExtensions.includes(extension)) return "video";
+    if (audioExtensions.includes(extension)) return "audio";
 
     return null;
 }
