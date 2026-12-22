@@ -61,7 +61,7 @@ def analyze_image(file_path):
         localization_result = generate_image_evidence(
             file_path,
             baseline_score,
-            grid_size=3
+            grid_size=2
         )
 
         localization_status = "success"
