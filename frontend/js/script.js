@@ -23,7 +23,7 @@ const mediaTabs = document.querySelectorAll(".media-tab");
 const mediaAcceptTypes = {
     image: ".jpg,.jpeg,.png,.webp",
     video: ".mp4,.mov,.avi",
-    audio: ".mp3,.wav,.m4a,.ogg"
+    audio: ".mp3,.wav,.m4a,.ogg,.mpeg,.mpga"
 };
 
 const limits = {
