@@ -2,4 +2,8 @@
 Flask
 flask-cors
 gunicorn
-
+Pillow
+opencv-python-headless
+numpy
+librosa
+soundfile
