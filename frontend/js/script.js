@@ -175,77 +175,109 @@ analyzeBtn.addEventListener("click", async function () {
     }
 });
 
-function displayProcessingResults(result) {
 
+function displayProcessingResults(result) {
     const oldResults = document.getElementById("elsResults");
     if (oldResults) oldResults.remove();
 
     const container = document.createElement("section");
     container.id = "elsResults";
 
-    const heading = document.createElement("h2");
-    heading.textContent = "ELS Analysis Report";
-    container.appendChild(heading);
-
     const processing = result.processing;
 
+    function addText(tag, text, parent = container) {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        parent.appendChild(element);
+        return element;
+    }
+
+    const heading = addText("h2", "ELS Analysis Report");
+
     if (!processing) {
-        const message = document.createElement("p");
-        message.textContent = result.message || "No processing results returned.";
-        container.appendChild(message);
+        addText(
+            "p",
+            result.message || "No processing results returned."
+        );
     } else {
         const ai = processing.ai_detection || {};
         const localization = processing.evidence_localization || {};
+        const regions = Array.isArray(localization.regions)
+            ? localization.regions
+            : [];
 
-        const score = document.createElement("h3");
-        score.textContent = "AI-generated likelihood: " +
-            (ai.score_percentage ?? "Unavailable") + "%";
-        container.appendChild(score);
+        // 1. Classification result
+        addText("h3", "1. AI Detection Result");
 
-        const interpretation = document.createElement("p");
-        interpretation.textContent = ai.interpretation || "No interpretation available.";
-        container.appendChild(interpretation);
+        const score = Number(ai.score_percentage);
 
-        const evidenceHeading = document.createElement("h3");
-        evidenceHeading.textContent = "Visual Evidence Localization";
-        container.appendChild(evidenceHeading);
+        addText(
+            "h2",
+            Number.isFinite(score)
+                ? `AI-generated likelihood: ${score.toFixed(2)}%`
+                : "AI-generated likelihood: Unavailable"
+        );
 
-        const regions = localization.regions;
+        addText(
+            "p",
+            ai.interpretation || "No interpretation available."
+        );
 
-        if (currentType === "image" &&
-            Array.isArray(regions) &&
+        addText(
+            "p",
+            `Detection model: ${ai.model || "Not specified"}`
+        );
+
+        // 2. Evidence localization
+        addText("h3", "2. Visual Evidence Localization");
+
+        addText(
+            "p",
+            "The system masks individual image regions and measures how much each masking operation changes the detector output."
+        );
+
+        if (
+            currentType === "image" &&
             regions.length > 0 &&
-            previewURL) {
-
-            const description = document.createElement("p");
-            description.textContent =
-                "Colored regions show how strongly masking each region influenced the model's output.";
-            container.appendChild(description);
-
+            previewURL
+        ) {
             const canvas = document.createElement("canvas");
             canvas.style.width = "100%";
             canvas.style.maxWidth = "700px";
             canvas.style.height = "auto";
-            container.appendChild(canvas);
+            canvas.style.display = "block";
+            canvas.style.margin = "15px 0";
 
-            const legend = document.createElement("p");
-            legend.textContent =
-                "Green: lower influence | Yellow: medium influence | Red: higher influence.";
-            container.appendChild(legend);
+            container.appendChild(canvas);
 
             const image = new Image();
 
             image.onload = function () {
                 const scale = Math.min(
                     1,
-                    1200 / Math.max(image.naturalWidth, image.naturalHeight)
+                    1200 / Math.max(
+                        image.naturalWidth,
+                        image.naturalHeight
+                    )
                 );
 
-                canvas.width = Math.round(image.naturalWidth * scale);
-                canvas.height = Math.round(image.naturalHeight * scale);
+                canvas.width = Math.round(
+                    image.naturalWidth * scale
+                );
+
+                canvas.height = Math.round(
+                    image.naturalHeight * scale
+                );
 
                 const ctx = canvas.getContext("2d");
-                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+                ctx.drawImage(
+                    image,
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height
+                );
 
                 regions.forEach(region => {
                     const x1 = Number(region.x1) * scale;
@@ -255,64 +287,222 @@ function displayProcessingResults(result) {
 
                     const influence = Math.max(
                         0,
-                        Math.min(100, Number(region.normalized_influence) || 0)
+                        Math.min(
+                            100,
+                            Number(region.normalized_influence) || 0
+                        )
                     );
 
                     const hue = 120 - influence * 1.2;
 
-                    ctx.fillStyle = `hsla(${hue}, 90%, 50%, 0.42)`;
-                    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+                    ctx.fillStyle =
+                        `hsla(${hue}, 90%, 50%, 0.42)`;
+
+                    ctx.fillRect(
+                        x1,
+                        y1,
+                        x2 - x1,
+                        y2 - y1
+                    );
 
                     ctx.strokeStyle = "#ffffff";
                     ctx.lineWidth = 2;
-                    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+                    ctx.strokeRect(
+                        x1,
+                        y1,
+                        x2 - x1,
+                        y2 - y1
+                    );
 
                     ctx.fillStyle = "#ffffff";
                     ctx.font = "bold 14px Arial";
                     ctx.shadowColor = "#000000";
                     ctx.shadowBlur = 4;
+
                     ctx.fillText(
-                        `${region.region} ${influence.toFixed(1)}%`,
+                        `${region.region} ${influence.toFixed(1)}`,
                         x1 + 5,
                         y1 + 20
                     );
+
                     ctx.shadowBlur = 0;
                 });
             };
 
             image.onerror = function () {
-                const error = document.createElement("p");
-                error.textContent = "Could not display the evidence heatmap.";
-                container.appendChild(error);
+                addText(
+                    "p",
+                    "Could not display the evidence heatmap."
+                );
             };
 
             image.src = previewURL;
 
+            addText(
+                "p",
+                "Green: lower influence | Yellow: medium influence | Red: higher influence."
+            );
         } else {
-            const unavailable = document.createElement("p");
-            unavailable.textContent =
-                "Evidence localization is not available for this result.";
-            container.appendChild(unavailable);
+            addText(
+                "p",
+                "Evidence localization is unavailable for this result."
+            );
         }
 
-        const warning = document.createElement("p");
-        warning.textContent =
-            ai.warning ||
-            "Model estimates are not definitive proof of manipulation or authenticity.";
-        container.appendChild(warning);
+        // 3. Find the most influential region
+        addText("h3", "3. Strongest Evidence Region");
 
-        const detailsHeading = document.createElement("h3");
-        detailsHeading.textContent = "Detailed Processing Results";
-        container.appendChild(detailsHeading);
+        const validRegions = regions.filter(region =>
+            Number.isFinite(Number(region.normalized_influence))
+        );
+
+        let strongestRegion = null;
+
+        if (validRegions.length > 0) {
+            strongestRegion = validRegions.reduce(
+                (highest, region) =>
+                    Number(region.normalized_influence) >
+                    Number(highest.normalized_influence)
+                        ? region
+                        : highest
+            );
+
+            const strongestScore = Number(
+                strongestRegion.normalized_influence
+            );
+
+            addText(
+                "h2",
+                `Most influential region: ${strongestRegion.region}`
+            );
+
+            addText(
+                "p",
+                `Relative influence score: ${strongestScore.toFixed(2)} / 100`
+            );
+
+            addText(
+                "p",
+                "Masking this region caused the largest change in the detector output among the analyzed regions."
+            );
+        } else {
+            addText(
+                "p",
+                "No valid region influence measurements were returned."
+            );
+        }
+
+        // 4. Region-by-region evidence table
+        addText("h3", "4. Region-wise Evidence Breakdown");
+
+        if (validRegions.length > 0) {
+            const table = document.createElement("table");
+            table.style.width = "100%";
+            table.style.borderCollapse = "collapse";
+
+            const header = document.createElement("tr");
+
+            ["Region", "Influence Score", "Raw Change"].forEach(label => {
+                const th = document.createElement("th");
+                th.textContent = label;
+                th.style.padding = "10px";
+                th.style.border = "1px solid #cccccc";
+                header.appendChild(th);
+            });
+
+            table.appendChild(header);
+
+            validRegions.forEach(region => {
+                const row = document.createElement("tr");
+
+                const isStrongest =
+                    region === strongestRegion;
+
+                const values = [
+                    region.region || "Unknown",
+                    `${Number(region.normalized_influence).toFixed(2)} / 100`,
+                    Number(region.influence_score || 0).toFixed(4)
+                ];
+
+                values.forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value;
+                    cell.style.padding = "10px";
+                    cell.style.border = "1px solid #cccccc";
+
+                    if (isStrongest) {
+                        cell.style.fontWeight = "bold";
+                        cell.style.backgroundColor = "#fff3cd";
+                    }
+
+                    row.appendChild(cell);
+                });
+
+                table.appendChild(row);
+            });
+
+            container.appendChild(table);
+        }
+
+        // 5. Method explanation
+        addText("h3", "5. How ELS Analyzed the Image");
+
+        addText(
+            "p",
+            `Method: ${localization.method || "Occlusion Sensitivity"}`
+        );
+
+        addText(
+            "p",
+            `Grid size: ${localization.grid_size || "Unavailable"} × ${localization.grid_size || "Unavailable"}`
+        );
+
+        addText(
+            "p",
+            `Regions analyzed: ${localization.regions_analyzed ?? regions.length}`
+        );
+
+        addText(
+            "p",
+            localization.explanation ||
+            "Higher influence means masking a region changed the detector output more."
+        );
+
+        // 6. Important limitations
+        addText("h3", "6. Important Interpretation");
+
+        addText(
+            "p",
+            ai.warning ||
+            "The model output is an estimate, not definitive proof of manipulation or authenticity."
+        );
+
+        addText(
+            "p",
+            "A high regional influence score does not mean that the region is fake. It only indicates how strongly that region influenced the model's output."
+        );
+
+        // 7. Technical report
+        const detailsHeading = addText(
+            "h3",
+            "Detailed Processing Results"
+        );
 
         const details = document.createElement("pre");
         details.style.whiteSpace = "pre-wrap";
         details.style.overflowWrap = "anywhere";
         details.textContent = JSON.stringify(processing, null, 2);
+
         container.appendChild(details);
     }
 
-    uploadMessage.insertAdjacentElement("afterend", container);
+    if (uploadMessage) {
+        uploadMessage.insertAdjacentElement(
+            "afterend",
+            container
+        );
+    }
 }
 
 if (analyzeBtn) {
