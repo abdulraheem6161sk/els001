@@ -1,5 +1,4 @@
 
-
 import os
 import cv2
 import tempfile
@@ -30,8 +29,8 @@ def analyze_video(file_path):
         if total_frames <= 0:
             raise ValueError("Video contains no readable frames")
 
-        # Step 1: Select five frames
-        fractions = [0, 0.25, 0.50, 0.75, 0.90]
+        # Step 1: Select three frames
+        fractions = [0, 0.50, 0.90]
 
         sample_positions = sorted(set(
             min(total_frames - 1, int(total_frames * fraction))
@@ -40,9 +39,9 @@ def analyze_video(file_path):
 
         frame_results = []
 
-        # Step 2: Extract and analyze frames
         with tempfile.TemporaryDirectory() as temp_dir:
 
+            # Step 2: Detect AI-generated content in sampled frames
             for index, position in enumerate(sample_positions):
 
                 video.set(cv2.CAP_PROP_POS_FRAMES, position)
@@ -57,9 +56,7 @@ def analyze_video(file_path):
                     f"frame_{index}.jpg"
                 )
 
-                saved = cv2.imwrite(frame_path, frame)
-
-                if not saved:
+                if not cv2.imwrite(frame_path, frame):
                     continue
 
                 try:
@@ -108,7 +105,7 @@ def analyze_video(file_path):
                     "No video frames could be analyzed successfully"
                 )
 
-            # Step 4: Calculate average frame score
+            # Step 4: Calculate average score
             scores = [
                 frame["ai_generated_score"]
                 for frame in successful_frames
@@ -121,16 +118,14 @@ def analyze_video(file_path):
                 key=lambda frame: frame["ai_generated_score"]
             )
 
-            # Step 5: Localize the highest-scoring sampled frame
+            # Step 5: Localize the highest-scoring frame
             localization_result = None
             localization_status = "failed"
 
             try:
-                target_position = highest_frame["frame_number"]
-
                 video.set(
                     cv2.CAP_PROP_POS_FRAMES,
-                    target_position
+                    highest_frame["frame_number"]
                 )
 
                 success, target_frame = video.read()
@@ -153,7 +148,7 @@ def analyze_video(file_path):
                 localization_result = generate_image_evidence(
                     target_path,
                     highest_frame["ai_generated_score"],
-                    grid_size=3
+                    grid_size=2
                 )
 
                 localization_status = "success"
@@ -164,12 +159,12 @@ def analyze_video(file_path):
                     "error": str(error)
                 }
 
-        # Step 6: Interpret the average score
-        interpretation = (
-            "Higher AI-generated likelihood"
-            if average_score >= 0.5
-            else "Lower AI-generated likelihood"
-        )
+            # Step 6: Interpret average score
+            interpretation = (
+                "Higher AI-generated likelihood"
+                if average_score >= 0.5
+                else "Lower AI-generated likelihood"
+            )
 
         return {
             "processing_status": "success",
@@ -191,7 +186,9 @@ def analyze_video(file_path):
                     average_score * 100, 2
                 ),
                 "interpretation": interpretation,
-                "aggregation_method": "Average of successfully analyzed sampled frames",
+                "aggregation_method": (
+                    "Average of successfully analyzed three sampled frames"
+                ),
                 "warning": (
                     "This is a model estimate based on sampled frames, "
                     "not definitive proof of video manipulation or authenticity."
@@ -210,7 +207,9 @@ def analyze_video(file_path):
 
             "evidence_localization": localization_result,
 
-            "message": "Video frame detection and evidence localization completed."
+            "message": (
+                "Video frame detection and evidence localization completed."
+            )
         }
 
     finally:
