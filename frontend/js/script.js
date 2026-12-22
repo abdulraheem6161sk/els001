@@ -343,12 +343,77 @@ function displayProcessingResults(result) {
                 "p",
                 "Green: lower influence | Yellow: medium influence | Red: higher influence."
             );
-        } else {
-            addText(
-                "p",
-                "Evidence localization is unavailable for this result."
-            );
-        }
+      
+} else if (currentType === "video") {
+
+    addText(
+        "p",
+        "ELS analyzed selected video frames using the image detection model."
+    );
+
+    const highest = processing.highest_scoring_frame || {};
+
+    addText("h3", "Video Frame Analysis");
+
+    if (highest.timestamp_seconds !== undefined) {
+        addText(
+            "p",
+            `Highest-scoring frame timestamp: ${highest.timestamp_seconds} seconds`
+        );
+
+        addText(
+            "p",
+            `Frame number: ${highest.frame_number}`
+        );
+
+        addText(
+            "p",
+            `Frame score: ${highest.score_percentage}%`
+        );
+    }
+
+    const frames = processing.frame_analysis || [];
+
+    if (frames.length > 0) {
+
+        const frameList = document.createElement("div");
+
+        frames.forEach(frame => {
+
+            const item = document.createElement("p");
+
+            if (frame.analysis_status === "success") {
+                item.textContent =
+                    `Frame ${frame.frame_number} | ` +
+                    `Time: ${frame.timestamp_seconds}s | ` +
+                    `AI-generated likelihood: ${frame.score_percentage}%`;
+            } else {
+                item.textContent =
+                    `Frame ${frame.frame_number} | Analysis failed`;
+            }
+
+            frameList.appendChild(item);
+        });
+
+        container.appendChild(frameList);
+
+    } else {
+        addText("p", "No frame analysis details were returned.");
+    }
+
+    addText(
+        "p",
+        "The video localization result describes the influential regions in the highest-scoring analyzed frame. A visual frame overlay is not yet included in this report."
+    );
+
+} else {
+
+    addText(
+        "p",
+        "Evidence localization is unavailable for this result."
+    );
+}
+
 
         // 3. Find the most influential region
         addText("h3", "3. Strongest Evidence Region");
