@@ -42,7 +42,7 @@ MEDIA_FORMATS = {
         "max_size": 100 * 1024 * 1024
     },
     "audio": {
-        "extensions": {"mp3", "wav", "m4a", "ogg"},
+        "extensions": {"mp3", "wav", "m4a", "ogg","mpga","mpeg"},
         "max_size": 25 * 1024 * 1024
     }
 }
