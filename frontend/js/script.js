@@ -7,6 +7,58 @@ let previewURL = null;
 
 const dropZone = document.getElementById("dropZone");
 const mediaInput = document.getElementById("mediaInput");
+
+// Media type selection
+let selectedMediaType = "image";
+
+const mediaTabs = document.querySelectorAll(".media-tab");
+
+const mediaAcceptTypes = {
+    image: ".jpg,.jpeg,.png,.webp",
+    video: ".mp4,.mov,.avi",
+    audio: ".mp3,.wav,.m4a,.ogg"
+};
+
+mediaTabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+
+        selectedMediaType = tab.dataset.type;
+
+        // Update active tab
+        mediaTabs.forEach(item => {
+            item.classList.remove("active");
+        });
+
+        tab.classList.add("active");
+
+        // Update allowed file formats
+        mediaInput.accept = mediaAcceptTypes[selectedMediaType];
+
+        // Clear previous selection
+        mediaInput.value = "";
+
+        if (typeof selectedFile !== "undefined" && selectedFile) {
+            selectedFile.style.display = "none";
+        }
+
+        if (typeof mediaPreview !== "undefined" && mediaPreview) {
+            mediaPreview.innerHTML = "";
+        }
+
+        if (typeof analyzeBtn !== "undefined" && analyzeBtn) {
+            analyzeBtn.disabled = true;
+        }
+
+        if (typeof uploadMessage !== "undefined" && uploadMessage) {
+            uploadMessage.textContent =
+                `Select a ${selectedMediaType} file to continue.`;
+        }
+    });
+});
+
+// Default selection
+mediaInput.accept = mediaAcceptTypes.image;
+
 const fileInfo = document.getElementById("fileInfo");
 const selectedFile = document.getElementById("selectedFile");
 const fileIcon = document.getElementById("fileIcon");
