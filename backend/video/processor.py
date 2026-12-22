@@ -135,7 +135,33 @@ def analyze_video(file_path):
                     raise RuntimeError(
                         "Unable to reload the selected frame"
                     )
+# Prepare selected frame for frontend visualization
+preview_frame = target_frame.copy()
 
+preview_height, preview_width = preview_frame.shape[:2]
+
+scale = min(1.0, 1000 / max(preview_width, preview_height))
+
+if scale < 1.0:
+    preview_frame = cv2.resize(
+        preview_frame,
+        (
+            int(preview_width * scale),
+            int(preview_height * scale)
+        )
+    )
+
+encoded_success, encoded_image = cv2.imencode(
+    ".jpg",
+    preview_frame,
+    [int(cv2.IMWRITE_JPEG_QUALITY), 75]
+)
+
+if encoded_success:
+    selected_frame_image = (
+        "data:image/jpeg;base64,"
+        + base64.b64encode(encoded_image).decode("utf-8")
+    )
                 target_path = os.path.join(
                     temp_dir,
                     "localization_frame.jpg"
