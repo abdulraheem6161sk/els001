@@ -1,4 +1,4 @@
-
+import base64
 const API_URL = "https://infinity-tizd.onrender.com/api/upload";
 
 let currentType = null;
