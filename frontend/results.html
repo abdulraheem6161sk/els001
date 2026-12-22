@@ -1,1 +1,293 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Analysis Results | ELS</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+    <header class="navbar">
+
+        <div class="logo">ELS<span>.</span></div>
+
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="upload.html">Upload</a>
+        </nav>
+
+        <a href="upload.html" class="nav-btn">
+            New Analysis
+        </a>
+
+    </header>
+
+
+    <main class="results-page">
+
+        <!-- PAGE HEADING -->
+        <section class="results-heading">
+
+            <span class="tag">DIGITAL MEDIA FORENSICS</span>
+
+            <h1>Analysis <span>Report</span></h1>
+
+            <p>
+                Understand the classification, evidence and
+                observations associated with your digital media.
+            </p>
+
+            <span class="demo-label">
+                AWAITING BACKEND INTEGRATION
+            </span>
+
+        </section>
+
+
+        <!-- CLASSIFICATION -->
+        <section class="result-overview">
+
+            <div class="result-card main-result">
+
+                <span class="result-label">
+                    AUTHENTICITY ASSESSMENT
+                </span>
+
+                <h2 id="classification">
+                    Awaiting Analysis
+                </h2>
+
+                <p id="classificationDescription">
+                    No detection result is available yet.
+                    Upload media and connect the AI analysis engine
+                    to generate a report.
+                </p>
+
+                <div class="status-indicator">
+                    <span></span>
+                    <span id="analysisStatus">
+                        Not analyzed
+                    </span>
+                </div>
+
+            </div>
+
+
+            <div class="result-card confidence-card">
+
+                <span class="result-label">
+                    MODEL CONFIDENCE
+                </span>
+
+                <div class="confidence-value">
+                    <span id="confidenceValue">--</span>
+                </div>
+
+                <p>
+                    Confidence will be provided by the
+                    integrated detection model.
+                </p>
+
+                <small>
+                    Confidence is not the same as probability
+                    that media is genuine.
+                </small>
+
+            </div>
+
+        </section>
+
+
+        <!-- MEDIA INFORMATION -->
+        <section class="result-section">
+
+            <div class="section-title">
+
+                <span class="tag">01 / INPUT MEDIA</span>
+
+                <h2>Analyzed Media</h2>
+
+            </div>
+
+            <div class="media-information">
+
+                <div class="media-placeholder">
+                    <span>📁</span>
+                    <p>No media loaded</p>
+                </div>
+
+                <div class="media-details">
+
+                    <h3>Media Information</h3>
+
+                    <p>Filename:
+                        <strong id="resultFilename">--</strong>
+                    </p>
+
+                    <p>Media Type:
+                        <strong id="resultMediaType">--</strong>
+                    </p>
+
+                    <p>File Size:
+                        <strong id="resultFileSize">--</strong>
+                    </p>
+
+                    <p>Analysis Date:
+                        <strong id="resultDate">--</strong>
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- EVIDENCE LOCALIZATION -->
+        <section class="result-section">
+
+            <div class="section-title">
+
+                <span class="tag">02 / EVIDENCE LOCALIZATION</span>
+
+                <h2>Where Is the Suspicious Evidence?</h2>
+
+                <p>
+                    The system will identify suspicious regions,
+                    video segments or audio intervals.
+                </p>
+
+            </div>
+
+
+            <div class="evidence-grid">
+
+                <div class="evidence-card">
+
+                    <span class="evidence-icon">🖼️</span>
+
+                    <h3>Image Evidence</h3>
+
+                    <div class="evidence-placeholder">
+                        Image heatmap will appear here.
+                    </div>
+
+                    <p>Localized image regions</p>
+
+                </div>
+
+
+                <div class="evidence-card">
+
+                    <span class="evidence-icon">🎬</span>
+
+                    <h3>Video Evidence</h3>
+
+                    <div class="evidence-placeholder">
+                        Video timeline will appear here.
+                    </div>
+
+                    <p>Suspicious frame intervals</p>
+
+                </div>
+
+
+                <div class="evidence-card">
+
+                    <span class="evidence-icon">🎙️</span>
+
+                    <h3>Audio Evidence</h3>
+
+                    <div class="evidence-placeholder">
+                        Audio visualization will appear here.
+                    </div>
+
+                    <p>Suspicious audio intervals</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- EXPLANATION -->
+        <section class="result-section">
+
+            <div class="section-title">
+
+                <span class="tag">03 / AI EXPLANATION</span>
+
+                <h2>Why Was This Media Flagged?</h2>
+
+            </div>
+
+            <div class="explanation-card">
+
+                <span class="evidence-icon">🧠</span>
+
+                <div>
+
+                    <h3>Evidence-Based Explanation</h3>
+
+                    <p id="aiExplanation">
+                        Explanations will be generated using
+                        the detection model outputs and localized
+                        evidence after backend integration.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- IMPORTANT NOTE -->
+        <section class="disclaimer">
+
+            <strong>Important:</strong>
+
+            <p>
+                AI detection results are model-based assessments,
+                not absolute proof of authenticity or manipulation.
+                Results must be interpreted with appropriate caution.
+            </p>
+
+        </section>
+
+
+        <div class="report-actions">
+
+            <a href="upload.html" class="primary-btn">
+                Analyze Another File →
+            </a>
+
+        </div>
+
+    </main>
+
+
+    <footer>
+
+        <h2>ELS<span>.</span></h2>
+
+        <p>Evidence Localization System</p>
+
+        <p class="footer-copy">
+            © 2026 ELS Project | Digital Trust Through AI
+        </p>
+
+    </footer>
+
+</body>
+
+</html>
