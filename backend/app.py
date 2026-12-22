@@ -191,6 +191,40 @@ def file_too_large(error):
         "message": "The uploaded request exceeds the maximum size."
     }), 413
 
+@app.route("/api/system-info")
+def system_info():
+    memory_limit = None
+    memory_usage = None
+
+    try:
+        with open("/sys/fs/cgroup/memory.max", "r") as file:
+            value = file.read().strip()
+            if value != "max":
+                memory_limit = int(value)
+
+        with open("/sys/fs/cgroup/memory.current", "r") as file:
+            memory_usage = int(file.read().strip())
+
+    except (OSError, ValueError):
+        try:
+            with open("/sys/fs/cgroup/memory/memory.limit_in_bytes", "r") as file:
+                memory_limit = int(file.read().strip())
+
+            with open("/sys/fs/cgroup/memory/memory.usage_in_bytes", "r") as file:
+                memory_usage = int(file.read().strip())
+
+        except (OSError, ValueError):
+            pass
+
+    return jsonify({
+        "memory_limit_mb": round(memory_limit / (1024 * 1024), 2)
+            if memory_limit else None,
+        "memory_usage_mb": round(memory_usage / (1024 * 1024), 2)
+            if memory_usage else None,
+        "memory_remaining_mb": round((memory_limit - memory_usage) / (1024 * 1024), 2)
+            if memory_limit and memory_usage else None
+    })
+
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
