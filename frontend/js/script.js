@@ -1,100 +1,241 @@
 
+const API_URL = "https://infinity-tizd.onrender.com/api/upload";
+
+let currentType = null;
+let currentFile = null;
+let previewURL = null;
+
+const dropZone = document.getElementById("dropZone");
+const mediaInput = document.getElementById("mediaInput");
+const fileInfo = document.getElementById("fileInfo");
+const selectedFile = document.getElementById("selectedFile");
+const fileIcon = document.getElementById("fileIcon");
+const fileName = document.getElementById("fileName");
+const fileSize = document.getElementById("fileSize");
+const removeFile = document.getElementById("removeFile");
+const mediaPreview = document.getElementById("mediaPreview");
+const analyzeBtn = document.getElementById("analyzeBtn");
+const uploadMessage = document.getElementById("uploadMessage");
+
+const limits = {
+    image: 10 * 1024 * 1024,
+    video: 100 * 1024 * 1024,
+    audio: 25 * 1024 * 1024
+};
+
+function showMessage(message, isError = false) {
+    uploadMessage.textContent = message;
+    uploadMessage.style.color = isError ? "red" : "green";
+}
+
+function getMediaType(file) {
+    if (file.type.startsWith("image/")) return "image";
+    if (file.type.startsWith("video/")) return "video";
+    if (file.type.startsWith("audio/")) return "audio";
+    return null;
+}
+
+function selectFile(file) {
+    if (!file) return;
+
+    const type = getMediaType(file);
+
+    if (!type) {
+        showMessage("Please select a valid image, video or audio file.", true);
+        return;
+    }
+
+    if (file.size > limits[type]) {
+        showMessage("File size exceeds the allowed limit.", true);
+        return;
+    }
+
+    currentFile = file;
+    currentType = type;
+
+    if (previewURL) {
+        URL.revokeObjectURL(previewURL);
+    }
+
+    previewURL = URL.createObjectURL(file);
+
+    fileName.textContent = file.name;
+    fileSize.textContent = (file.size / (1024 * 1024)).toFixed(2) + " MB";
+    fileIcon.textContent = type.toUpperCase();
+
+    fileInfo.style.display = "block";
+    selectedFile.style.display = "block";
+
+    mediaPreview.innerHTML = "";
+
+    let preview;
+
+    if (type === "image") {
+        preview = document.createElement("img");
+        preview.src = previewURL;
+        preview.alt = "Selected image preview";
+    } else if (type === "video") {
+        preview = document.createElement("video");
+        preview.controls = true;
+        preview.src = previewURL;
+    } else {
+        preview = document.createElement("audio");
+        preview.controls = true;
+        preview.src = previewURL;
+    }
+
+    preview.style.maxWidth = "100%";
+    preview.style.maxHeight = "350px";
+    mediaPreview.appendChild(preview);
+
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = "Analyze Media";
+
+    showMessage("File selected successfully. Click Analyze Media.");
+}
+
+mediaInput.addEventListener("change", function () {
+    selectFile(this.files[0]);
+});
+
+if (dropZone) {
+    dropZone.addEventListener("click", function (event) {
+        if (event.target !== mediaInput) {
+            mediaInput.click();
+        }
+    });
+
+    dropZone.addEventListener("dragover", function (event) {
+        event.preventDefault();
+    });
+
+    dropZone.addEventListener("drop", function (event) {
+        event.preventDefault();
+        selectFile(event.dataTransfer.files[0]);
+    });
+}
+
+if (removeFile) {
+    removeFile.addEventListener("click", function () {
+        currentFile = null;
+        currentType = null;
+
+        if (previewURL) {
+            URL.revokeObjectURL(previewURL);
+            previewURL = null;
+        }
+
+        mediaInput.value = "";
+        mediaPreview.innerHTML = "";
+        fileInfo.style.display = "none";
+        selectedFile.style.display = "none";
+        analyzeBtn.disabled = true;
+
+        showMessage("Select a media file to continue.");
+    });
+}
+
+analyzeBtn.addEventListener("click", async function () {
+
+    if (!currentFile) {
+        showMessage("Select a media file to continue.", true);
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", currentFile);
+
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = "Analyzing...";
+    showMessage("Uploading media and running analysis. Please wait...");
+
+    try {
+        const response = await fetch(API_URL, {
+            method: "POST",
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Upload or analysis failed.");
+        }
+
+        displayProcessingResults(result);
+
+        analyzeBtn.textContent = "Analysis Completed";
+        showMessage("Analysis completed successfully.");
+
+    } catch (error) {
+        console.error("ELS upload error:", error);
+        showMessage("Error: " + error.message, true);
+
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Try Again";
+    }
+});
+
 function displayProcessingResults(result) {
 
     const oldResults = document.getElementById("elsResults");
+    if (oldResults) oldResults.remove();
 
-    if (oldResults) {
-        oldResults.remove();
-    }
-
-    const resultsContainer = document.createElement("section");
-    resultsContainer.id = "elsResults";
+    const container = document.createElement("section");
+    container.id = "elsResults";
 
     const heading = document.createElement("h2");
     heading.textContent = "ELS Analysis Report";
-    resultsContainer.appendChild(heading);
-
-    const status = document.createElement("p");
-    status.textContent =
-        "Preprocessing: " + (result.analysis_status || "Completed");
-    resultsContainer.appendChild(status);
-
-    const detection = document.createElement("p");
-    detection.textContent =
-        "Deepfake Detection: " + (result.detection_status || "Unknown");
-    resultsContainer.appendChild(detection);
+    container.appendChild(heading);
 
     const processing = result.processing;
 
-    if (processing) {
-
-        const aiResult = processing.ai_detection || {};
+    if (!processing) {
+        const message = document.createElement("p");
+        message.textContent = result.message || "No processing results returned.";
+        container.appendChild(message);
+    } else {
+        const ai = processing.ai_detection || {};
         const localization = processing.evidence_localization || {};
 
-        // Display AI detection score
-        const scoreHeading = document.createElement("h3");
-        scoreHeading.textContent = "AI Detection Result";
-        resultsContainer.appendChild(scoreHeading);
-
-        const scoreText = document.createElement("p");
-        scoreText.textContent =
-            "AI-generated likelihood: " +
-            (aiResult.score_percentage ?? "Unavailable") + "%";
-        resultsContainer.appendChild(scoreText);
+        const score = document.createElement("h3");
+        score.textContent = "AI-generated likelihood: " +
+            (ai.score_percentage ?? "Unavailable") + "%";
+        container.appendChild(score);
 
         const interpretation = document.createElement("p");
-        interpretation.textContent =
-            "Interpretation: " +
-            (aiResult.interpretation || "Unavailable");
-        resultsContainer.appendChild(interpretation);
+        interpretation.textContent = ai.interpretation || "No interpretation available.";
+        container.appendChild(interpretation);
 
-        // Evidence localization heading
         const evidenceHeading = document.createElement("h3");
         evidenceHeading.textContent = "Visual Evidence Localization";
-        resultsContainer.appendChild(evidenceHeading);
+        container.appendChild(evidenceHeading);
 
         const regions = localization.regions;
 
-        if (
-            currentType === "image" &&
+        if (currentType === "image" &&
             Array.isArray(regions) &&
             regions.length > 0 &&
-            previewURL
-        ) {
+            previewURL) {
 
-            const heatmapDescription = document.createElement("p");
-            heatmapDescription.textContent =
-                "The overlay highlights regions according to how much " +
-                "masking each region changed the model's output.";
-            resultsContainer.appendChild(heatmapDescription);
+            const description = document.createElement("p");
+            description.textContent =
+                "Colored regions show how strongly masking each region influenced the model's output.";
+            container.appendChild(description);
 
             const canvas = document.createElement("canvas");
             canvas.style.width = "100%";
             canvas.style.maxWidth = "700px";
             canvas.style.height = "auto";
-            canvas.style.display = "block";
-            canvas.style.margin = "20px auto";
-            canvas.style.borderRadius = "10px";
-            canvas.style.border = "1px solid #ddd";
-            canvas.setAttribute("role", "img");
-            canvas.setAttribute(
-                "aria-label",
-                "Image evidence influence heatmap"
-            );
-
-            resultsContainer.appendChild(canvas);
+            container.appendChild(canvas);
 
             const legend = document.createElement("p");
             legend.textContent =
-                "Green = lower influence | Yellow = medium influence | " +
-                "Red = higher influence";
-            resultsContainer.appendChild(legend);
+                "Green: lower influence | Yellow: medium influence | Red: higher influence.";
+            container.appendChild(legend);
 
             const image = new Image();
 
             image.onload = function () {
-
-                // Limit canvas dimensions to reduce memory usage
                 const scale = Math.min(
                     1,
                     1200 / Math.max(image.naturalWidth, image.naturalHeight)
@@ -104,150 +245,78 @@ function displayProcessingResults(result) {
                 canvas.height = Math.round(image.naturalHeight * scale);
 
                 const ctx = canvas.getContext("2d");
-
-                ctx.drawImage(
-                    image,
-                    0,
-                    0,
-                    canvas.width,
-                    canvas.height
-                );
+                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
 
                 regions.forEach(region => {
-
-                    const x1 = region.x1 * scale;
-                    const y1 = region.y1 * scale;
-                    const x2 = region.x2 * scale;
-                    const y2 = region.y2 * scale;
+                    const x1 = Number(region.x1) * scale;
+                    const y1 = Number(region.y1) * scale;
+                    const x2 = Number(region.x2) * scale;
+                    const y2 = Number(region.y2) * scale;
 
                     const influence = Math.max(
                         0,
                         Math.min(100, Number(region.normalized_influence) || 0)
                     );
 
-                    // Convert influence into a green-to-red color
-                    const hue = 120 - (influence * 1.2);
+                    const hue = 120 - influence * 1.2;
 
-                    ctx.fillStyle =
-                        `hsla(${hue}, 90%, 50%, 0.42)`;
-
-                    ctx.fillRect(
-                        x1,
-                        y1,
-                        x2 - x1,
-                        y2 - y1
-                    );
+                    ctx.fillStyle = `hsla(${hue}, 90%, 50%, 0.42)`;
+                    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
 
                     ctx.strokeStyle = "#ffffff";
-                    ctx.lineWidth = Math.max(2, canvas.width / 400);
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
 
-                    ctx.strokeRect(
-                        x1,
-                        y1,
-                        x2 - x1,
-                        y2 - y1
-                    );
-
-                    // Region label
                     ctx.fillStyle = "#ffffff";
-                    ctx.font =
-                        `bold ${Math.max(12, canvas.width / 35)}px Arial`;
-
+                    ctx.font = "bold 14px Arial";
                     ctx.shadowColor = "#000000";
                     ctx.shadowBlur = 4;
-
                     ctx.fillText(
-                        region.region + " " + influence.toFixed(1) + "%",
+                        `${region.region} ${influence.toFixed(1)}%`,
                         x1 + 5,
                         y1 + 20
                     );
-
                     ctx.shadowBlur = 0;
                 });
             };
 
             image.onerror = function () {
                 const error = document.createElement("p");
-                error.textContent = "Could not generate image heatmap.";
-                resultsContainer.appendChild(error);
+                error.textContent = "Could not display the evidence heatmap.";
+                container.appendChild(error);
             };
 
             image.src = previewURL;
 
         } else {
-
             const unavailable = document.createElement("p");
-
             unavailable.textContent =
-                "Image localization results are not available.";
-
-            resultsContainer.appendChild(unavailable);
+                "Evidence localization is not available for this result.";
+            container.appendChild(unavailable);
         }
 
-        // Display complete processing details
+        const warning = document.createElement("p");
+        warning.textContent =
+            ai.warning ||
+            "Model estimates are not definitive proof of manipulation or authenticity.";
+        container.appendChild(warning);
+
         const detailsHeading = document.createElement("h3");
         detailsHeading.textContent = "Detailed Processing Results";
-        resultsContainer.appendChild(detailsHeading);
+        container.appendChild(detailsHeading);
 
-        function addDetails(parent, data) {
-
-            if (Array.isArray(data)) {
-
-                const list = document.createElement("ul");
-
-                data.forEach(item => {
-                    const listItem = document.createElement("li");
-
-                    if (typeof item === "object" && item !== null) {
-                        addDetails(listItem, item);
-                    } else {
-                        listItem.textContent = String(item);
-                    }
-
-                    list.appendChild(listItem);
-                });
-
-                parent.appendChild(list);
-                return;
-            }
-
-            if (typeof data === "object" && data !== null) {
-
-                const list = document.createElement("ul");
-
-                Object.entries(data).forEach(([key, value]) => {
-
-                    const item = document.createElement("li");
-
-                    const label = document.createElement("strong");
-
-                    label.textContent =
-                        key.replaceAll("_", " ")
-                           .replace(/\b\w/g, letter => letter.toUpperCase())
-                        + ": ";
-
-                    item.appendChild(label);
-
-                    if (typeof value === "object" && value !== null) {
-                        addDetails(item, value);
-                    } else {
-                        item.appendChild(
-                            document.createTextNode(String(value))
-                        );
-                    }
-
-                    list.appendChild(item);
-                });
-
-                parent.appendChild(list);
-            }
-        }
-
-        addDetails(resultsContainer, processing);
+        const details = document.createElement("pre");
+        details.style.whiteSpace = "pre-wrap";
+        details.style.overflowWrap = "anywhere";
+        details.textContent = JSON.stringify(processing, null, 2);
+        container.appendChild(details);
     }
 
-    uploadMessage.insertAdjacentElement(
-        "afterend",
-        resultsContainer
-    );
+    uploadMessage.insertAdjacentElement("afterend", container);
 }
+
+if (analyzeBtn) {
+    analyzeBtn.disabled = true;
+}
+
+showMessage("Select a media file to continue.");
