@@ -454,16 +454,18 @@ if (analyzeBtn) {
 
 // --------------------------------------------------
 // 6. DISPLAY PROCESSING RESULTS
-// --------------------------------------------------
+// -------------------------------------------------
+
+ // --------------------------------------------------
+ // 6. DISPLAY PROCESSING RESULTS
+ // --------------------------------------------------
 
 function displayProcessingResults(result) {
 
     const oldResults = document.getElementById("elsResults");
-
     if (oldResults) oldResults.remove();
 
     const container = document.createElement("section");
-
     container.id = "elsResults";
 
     const processing = result.processing;
@@ -471,34 +473,23 @@ function displayProcessingResults(result) {
     addText("h2", "ELS Analysis Report", container);
 
     if (!processing) {
-
         addText(
             "p",
-            result.message || "No processing results returned.",
+            result.message || "Analysis results are unavailable.",
             container
         );
-
     } else {
 
         const ai = processing.ai_detection || {};
-
-        const localization =
-            processing.evidence_localization || {};
+        const localization = processing.evidence_localization || {};
 
         const regions = Array.isArray(localization.regions)
             ? localization.regions
             : [];
 
+        // 1. AI DETECTION
 
-        // ------------------------------------------
-        // 1. AI DETECTION RESULT
-        // ------------------------------------------
-
-        addText(
-            "h3",
-            "1. AI Detection Result",
-            container
-        );
+        addText("h3", "1. AI Detection Result", container);
 
         const score = Number(ai.score_percentage);
 
@@ -516,37 +507,11 @@ function displayProcessingResults(result) {
             container
         );
 
-        addText(
-            "p",
-            `Detection model: ${ai.model || "Not specified"}`,
-            container
-        );
+        // 2. EVIDENCE LOCALIZATION
 
+        addText("h3", "2. Evidence Localization", container);
 
-        // ------------------------------------------
-        // 2. VISUAL EVIDENCE LOCALIZATION
-        // ------------------------------------------
-
-        addText(
-            "h3",
-            "2. Visual Evidence Localization",
-            container
-        );
-
-        addText(
-            "p",
-            "ELS measures how much masking individual media regions changes the detector output.",
-            container
-        );
-
-
-        // IMAGE VISUALIZATION
-
-        if (
-            currentType === "image" &&
-            regions.length > 0 &&
-            previewURL
-        ) {
+        if (currentType === "image" && previewURL && regions.length) {
 
             drawEvidenceOverlay(
                 previewURL,
@@ -554,121 +519,51 @@ function displayProcessingResults(result) {
                 container
             );
 
-            addText(
-                "p",
-                "Green indicates lower relative influence, yellow medium influence, and red higher relative influence.",
-                container
-            );
-        }
-
-
-        // VIDEO VISUALIZATION
-
-        else if (currentType === "video") {
+        } else if (currentType === "video") {
 
             addText(
                 "p",
-                "ELS analyzed selected video frames using the image detection model.",
+                "The system analyzed selected video frames using the image detection model.",
                 container
             );
 
-            const highest =
-                processing.highest_scoring_frame || {};
+            const frames = Array.isArray(processing.frame_analysis)
+                ? processing.frame_analysis
+                : [];
 
-            addText(
-                "h3",
-                "Video Frame Analysis",
-                container
-            );
+            const highest = processing.highest_scoring_frame || {};
 
             if (highest.timestamp_seconds !== undefined) {
-
                 addText(
                     "p",
-                    `Highest-scoring frame timestamp: ${highest.timestamp_seconds} seconds`,
-                    container
-                );
-
-                addText(
-                    "p",
-                    `Frame number: ${highest.frame_number}`,
-                    container
-                );
-
-                addText(
-                    "p",
-                    `Frame score: ${highest.score_percentage}%`,
+                    `Highest-scoring frame: ${highest.frame_number} at ${highest.timestamp_seconds}s`,
                     container
                 );
             }
 
+            if (frames.length) {
 
-            // Individual frame results
-
-            const frames = processing.frame_analysis || [];
-
-            if (frames.length > 0) {
-
-                const frameList =
-                    document.createElement("div");
+                addText("h4", "Sampled Frame Results", container);
 
                 frames.forEach(frame => {
 
-                    const item =
-                        document.createElement("p");
+                    if (frame.analysis_status !== "success") return;
 
-                    if (frame.analysis_status === "success") {
-
-                        item.textContent =
-                            `Frame ${frame.frame_number} | ` +
-                            `Time: ${frame.timestamp_seconds}s | ` +
-                            `AI-generated likelihood: ${frame.score_percentage}%`;
-
-                    } else {
-
-                        item.textContent =
-                            `Frame ${frame.frame_number} | Analysis failed`;
-                    }
-
-                    frameList.appendChild(item);
+                    addText(
+                        "p",
+                        `Frame ${frame.frame_number} | ${frame.timestamp_seconds}s | ${frame.score_percentage}%`,
+                        container
+                    );
                 });
-
-                container.appendChild(frameList);
-
-            } else {
-
-                addText(
-                    "p",
-                    "No frame analysis details were returned.",
-                    container
-                );
             }
 
+            const selectedFrameImage = processing.selected_frame_image;
 
-            // Selected frame evidence visualization
+            if (selectedFrameImage && regions.length) {
 
-            const selectedFrameImage =
-                processing.selected_frame_image;
+                addText("h4", "Selected Frame Evidence Overlay", container);
 
-            if (
-                selectedFrameImage &&
-                regions.length > 0
-            ) {
-
-                addText(
-                    "h3",
-                    "Selected Frame Evidence Overlay",
-                    container
-                );
-
-                addText(
-                    "p",
-                    "The following visualization shows the influential regions in the highest-scoring sampled frame.",
-                    container
-                );
-
-                const videoInfo =
-                    processing.video_information || {};
+                const videoInfo = processing.video_information || {};
 
                 drawEvidenceOverlay(
                     selectedFrameImage,
@@ -678,67 +573,39 @@ function displayProcessingResults(result) {
                     Number(videoInfo.height) || null
                 );
 
-                addText(
-                    "p",
-                    "Green indicates lower relative influence, yellow medium influence, and red higher relative influence.",
-                    container
-                );
-
             } else {
-
                 addText(
                     "p",
-                    "Selected frame visualization is unavailable. Check whether the backend returned selected_frame_image and localization regions.",
+                    "Selected frame visualization is unavailable.",
                     container
                 );
             }
-        }
 
-
-        // AUDIO OR OTHER MEDIA
-
-        else {
-
+        } else {
             addText(
                 "p",
-                "Evidence visualization is unavailable for this media result.",
+                "Evidence visualization is unavailable for this media.",
                 container
             );
         }
 
-
-        // ------------------------------------------
         // 3. STRONGEST EVIDENCE REGION
-        // ------------------------------------------
 
-        addText(
-            "h3",
-            "3. Strongest Evidence Region",
-            container
-        );
+        addText("h3", "3. Strongest Evidence Region", container);
 
         const validRegions = regions.filter(region =>
-            Number.isFinite(
-                Number(region.normalized_influence)
-            )
+            Number.isFinite(Number(region.normalized_influence))
         );
 
         let strongestRegion = null;
 
-        if (validRegions.length > 0) {
+        if (validRegions.length) {
 
-            strongestRegion = validRegions.reduce(
-                (highest, region) =>
-
-                    Number(region.normalized_influence) >
-                    Number(highest.normalized_influence)
-
-                        ? region
-                        : highest
-            );
-
-            const strongestScore = Number(
-                strongestRegion.normalized_influence
+            strongestRegion = validRegions.reduce((best, region) =>
+                Number(region.normalized_influence) >
+                Number(best.normalized_influence)
+                    ? region
+                    : best
             );
 
             addText(
@@ -749,56 +616,37 @@ function displayProcessingResults(result) {
 
             addText(
                 "p",
-                `Relative influence score: ${strongestScore.toFixed(2)} / 100`,
-                container
-            );
-
-            addText(
-                "p",
-                "Masking this region caused the largest change in detector output among the analyzed regions.",
+                `Relative influence: ${Number(strongestRegion.normalized_influence).toFixed(2)} / 100`,
                 container
             );
 
         } else {
-
             addText(
                 "p",
-                "No valid region influence measurements were returned.",
+                "No regional influence measurements are available.",
                 container
             );
         }
 
+        // 4. REGION-WISE BREAKDOWN
 
-        // ------------------------------------------
-        // 4. REGION-WISE EVIDENCE BREAKDOWN
-        // ------------------------------------------
+        addText("h3", "4. Region-wise Evidence Breakdown", container);
 
-        addText(
-            "h3",
-            "4. Region-wise Evidence Breakdown",
-            container
-        );
-
-        if (validRegions.length > 0) {
+        if (validRegions.length) {
 
             const table = document.createElement("table");
-
             table.style.width = "100%";
             table.style.borderCollapse = "collapse";
 
             const header = document.createElement("tr");
 
-            ["Region", "Influence Score", "Raw Change"]
-                .forEach(label => {
-
-                    const th = document.createElement("th");
-
-                    th.textContent = label;
-                    th.style.padding = "10px";
-                    th.style.border = "1px solid #cccccc";
-
-                    header.appendChild(th);
-                });
+            ["Region", "Influence Score"].forEach(label => {
+                const th = document.createElement("th");
+                th.textContent = label;
+                th.style.padding = "10px";
+                th.style.border = "1px solid #ccc";
+                header.appendChild(th);
+            });
 
             table.appendChild(header);
 
@@ -806,33 +654,19 @@ function displayProcessingResults(result) {
 
                 const row = document.createElement("tr");
 
-                const isStrongest =
-                    region === strongestRegion;
-
                 const values = [
                     region.region || "Unknown",
-
-                    `${Number(
-                        region.normalized_influence
-                    ).toFixed(2)} / 100`,
-
-                    Number(
-                        region.influence_score || 0
-                    ).toFixed(4)
+                    `${Number(region.normalized_influence).toFixed(2)} / 100`
                 ];
 
                 values.forEach(value => {
-
                     const cell = document.createElement("td");
-
                     cell.textContent = value;
                     cell.style.padding = "10px";
-                    cell.style.border = "1px solid #cccccc";
+                    cell.style.border = "1px solid #ccc";
 
-                    if (isStrongest) {
-
+                    if (region === strongestRegion) {
                         cell.style.fontWeight = "bold";
-                        cell.style.backgroundColor = "#fff3cd";
                     }
 
                     row.appendChild(cell);
@@ -844,16 +678,9 @@ function displayProcessingResults(result) {
             container.appendChild(table);
         }
 
-
-        // ------------------------------------------
         // 5. ANALYSIS METHOD
-        // ------------------------------------------
 
-        addText(
-            "h3",
-            "5. How ELS Analyzed the Media",
-            container
-        );
+        addText("h3", "5. Analysis Method", container);
 
         addText(
             "p",
@@ -863,33 +690,13 @@ function displayProcessingResults(result) {
 
         addText(
             "p",
-            `Grid size: ${localization.grid_size || "Unavailable"} × ${localization.grid_size || "Unavailable"}`,
-            container
-        );
-
-        addText(
-            "p",
             `Regions analyzed: ${localization.regions_analyzed ?? regions.length}`,
             container
         );
 
-        addText(
-            "p",
-            localization.explanation ||
-            "Higher influence means masking a region changed the detector output more.",
-            container
-        );
+        // 6. INTERPRETATION
 
-
-        // ------------------------------------------
-        // 6. IMPORTANT INTERPRETATION
-        // ------------------------------------------
-
-        addText(
-            "h3",
-            "6. Important Interpretation",
-            container
-        );
+        addText("h3", "6. Important Interpretation", container);
 
         addText(
             "p",
@@ -900,25 +707,17 @@ function displayProcessingResults(result) {
 
         addText(
             "p",
-            "A high regional influence score does not mean that the region is fake. It only indicates how strongly that region influenced the model output.",
-            container
-        );
-
-
-
-    // Display results below upload message
-
-    if (uploadMessage) {
-
-        uploadMessage.insertAdjacentElement(
-            "afterend",
+            "Higher regional influence means masking that region changed the detector output more. It does not prove that the region is fake."
+            ,
             container
         );
     }
+
+    if (uploadMessage) {
+        uploadMessage.insertAdjacentElement("afterend", container);
+    }
 }
-
-
-// --------------------------------------------------
+    
 // 7. INITIAL PAGE STATE
 // --------------------------------------------------
 
