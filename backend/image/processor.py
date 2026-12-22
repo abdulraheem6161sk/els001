@@ -6,13 +6,19 @@ from PIL import Image, ImageStat, ImageOps
 from backend.image.detector import detect_image
 from backend.image.localizer import generate_image_evidence
 
+from backend.evidence.texture_analyzer import analyze_texture
+from backend.evidence.frequency_analyzer import analyze_frequency
+from backend.evidence.manipulation_analyzer import analyze_manipulation
+from backend.evidence.region_fusion import fuse_region_evidence
+from backend.evidence.evidence_formatter import format_evidence_report
+
 
 def analyze_image(file_path):
 
     if not os.path.exists(file_path):
         raise FileNotFoundError("Image file not found")
 
-    # Step 1: Validate the image
+    # Step 1: Validate image
     with Image.open(file_path) as img:
         img.verify()
 
@@ -48,10 +54,10 @@ def analyze_image(file_path):
             "average_blue": round(channel_means[2], 2)
         }
 
-    # Step 3: Run AI image detection
+    # Step 3: Existing AI image detector
     detection_result = detect_image(file_path)
 
-    # Step 4: Run evidence localization
+    # Step 4: Existing occlusion localization
     localization_result = None
     localization_status = "failed"
 
@@ -68,26 +74,90 @@ def analyze_image(file_path):
 
     except Exception as error:
         localization_result = {
-            "message": "Evidence localization could not be completed.",
+            "message": "Occlusion localization could not be completed.",
             "error": str(error)
         }
 
-    # Step 5: Return combined results
+    # Step 5: Run specialized evidence analyzers
+    texture_result = None
+    frequency_result = None
+    manipulation_result = None
+
+    analyzer_errors = {}
+
+    try:
+        texture_result = analyze_texture(file_path)
+    except Exception as error:
+        analyzer_errors["texture"] = str(error)
+
+    try:
+        frequency_result = analyze_frequency(file_path)
+    except Exception as error:
+        analyzer_errors["frequency"] = str(error)
+
+    try:
+        manipulation_result = analyze_manipulation(file_path)
+    except Exception as error:
+        analyzer_errors["manipulation"] = str(error)
+
+    # Step 6: Combine regional evidence
+    fusion_result = None
+    evidence_report = None
+    evidence_analysis_status = "failed"
+
+    if all([
+        texture_result,
+        frequency_result,
+        manipulation_result
+    ]):
+
+        try:
+            fusion_result = fuse_region_evidence(
+                texture_result,
+                frequency_result,
+                manipulation_result,
+                occlusion_result=localization_result
+            )
+
+            # Step 7: Format the common evidence report
+            evidence_report = format_evidence_report(
+                detection_result,
+                fusion_result,
+                texture_result,
+                frequency_result,
+                manipulation_result
+            )
+
+            evidence_analysis_status = "success"
+
+        except Exception as error:
+            analyzer_errors["fusion_or_formatter"] = str(error)
+
+    # Step 8: Return combined results
     return {
         "processing_status": "success",
-
         "detection_status": "success",
 
         "localization_status": localization_status,
+        "evidence_analysis_status": evidence_analysis_status,
 
         "image_information": image_information,
-
         "visual_features": visual_features,
 
         "ai_detection": detection_result,
 
         "evidence_localization": localization_result,
 
-        "message": "Image detection and localization analysis completed."
-    }
+        "specialized_evidence": {
+            "texture": texture_result,
+            "frequency": frequency_result,
+            "manipulation": manipulation_result
+        },
 
+        "region_fusion": fusion_result,
+        "evidence_report": evidence_report,
+
+        "evidence_analyzer_errors": analyzer_errors,
+
+        "message": "Image detection and evidence analysis completed."
+    }
