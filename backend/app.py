@@ -157,17 +157,21 @@ def upload_media():
         # COMMON API RESPONSE
         # --------------------------------
 
-        return jsonify({
-            "status": "success",
-            "message": "Media preprocessing completed.",
-            "file_id": file_id,
-            "media_type": media_type,
-            "filename": original_name,
-            "size_bytes": file_size,
-            "analysis_status": "Preprocessing completed",
-            "detection_status": "Not implemented yet",
-            "processing": processing_result
-        }), 201
+        
+return jsonify({
+    "status": "success",
+    "message": "Media analysis completed.",
+    "file_id": file_id,
+    "media_type": media_type,
+    "filename": original_name,
+    "size_bytes": file_size,
+    "analysis_status": "Preprocessing completed",
+    "detection_status": processing_result.get(
+        "detection_status", "Not implemented yet"
+    ),
+    "processing": processing_result
+}), 201
+
 
     except Exception:
         app.logger.exception("ELS media processing failed")
