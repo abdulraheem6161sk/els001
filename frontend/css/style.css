@@ -542,3 +542,291 @@ footer {
     }
 
 }
+
+
+/* =================================
+   ELS RESULTS DASHBOARD
+================================= */
+
+.results-page {
+    padding: 65px 8%;
+    background: #080d1b;
+    min-height: 75vh;
+}
+
+.results-heading {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.results-heading h1 {
+    font-size: clamp(35px, 5vw, 48px);
+    margin: 15px 0;
+}
+
+.results-heading h1 span {
+    color: #9b87ff;
+}
+
+.results-heading p {
+    color: #b4bfd1;
+}
+
+.demo-label {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 7px 14px;
+    color: #eacb7a;
+    background: #352c1c;
+    border-radius: 20px;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+
+/* OVERVIEW */
+
+.result-overview {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 20px;
+    margin-bottom: 55px;
+}
+
+.result-card {
+    background: #111d32;
+    border: 1px solid #293956;
+    border-radius: 15px;
+    padding: 30px;
+}
+
+.result-label {
+    color: #a797ff;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+}
+
+.main-result h2 {
+    font-size: 30px;
+    margin: 18px 0;
+}
+
+.main-result p,
+.confidence-card p {
+    color: #b4bfd1;
+    font-size: 14px;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 25px;
+    color: #eacb7a;
+    font-size: 13px;
+}
+
+.status-indicator span:first-child {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #eacb7a;
+}
+
+.confidence-value {
+    font-size: 48px;
+    font-weight: bold;
+    margin: 15px 0;
+    color: #a797ff;
+}
+
+.confidence-card small {
+    display: block;
+    color: #8491a8;
+    font-size: 11px;
+    margin-top: 15px;
+    line-height: 1.5;
+}
+
+
+/* SECTION HEADINGS */
+
+.result-section {
+    margin-bottom: 55px;
+}
+
+.section-title {
+    margin-bottom: 25px;
+}
+
+.section-title h2 {
+    font-size: 28px;
+    margin: 12px 0;
+}
+
+.section-title p {
+    color: #aeb9cc;
+    font-size: 14px;
+}
+
+
+/* MEDIA INFORMATION */
+
+.media-information {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    padding: 25px;
+    background: #111d32;
+    border: 1px solid #293956;
+    border-radius: 15px;
+}
+
+.media-placeholder {
+    min-height: 180px;
+    background: #17243c;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: #aeb9cc;
+}
+
+.media-placeholder span {
+    font-size: 45px;
+}
+
+.media-details h3 {
+    margin-bottom: 20px;
+}
+
+.media-details p {
+    color: #aeb9cc;
+    font-size: 13px;
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+}
+
+.media-details strong {
+    color: white;
+}
+
+
+/* EVIDENCE CARDS */
+
+.evidence-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.evidence-card {
+    padding: 22px;
+    background: #111d32;
+    border: 1px solid #293956;
+    border-radius: 13px;
+}
+
+.evidence-icon {
+    font-size: 32px;
+}
+
+.evidence-card h3 {
+    margin: 12px 0;
+}
+
+.evidence-placeholder {
+    min-height: 140px;
+    background: #17243c;
+    border: 1px dashed #526181;
+    border-radius: 9px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 15px;
+    color: #aeb9cc;
+    font-size: 13px;
+}
+
+.evidence-card p {
+    margin-top: 15px;
+    color: #aeb9cc;
+    font-size: 13px;
+}
+
+
+/* EXPLANATION */
+
+.explanation-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 28px;
+    background: #171b39;
+    border: 1px solid #4b427c;
+    border-radius: 13px;
+}
+
+.explanation-card h3 {
+    margin-bottom: 12px;
+}
+
+.explanation-card p {
+    color: #c0c6d6;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+
+/* DISCLAIMER */
+
+.disclaimer {
+    padding: 20px;
+    background: #292519;
+    border: 1px solid #64542e;
+    border-radius: 10px;
+    color: #f0d69b;
+}
+
+.disclaimer p {
+    font-size: 13px;
+    margin-top: 8px;
+    line-height: 1.7;
+}
+
+
+/* ACTIONS */
+
+.report-actions {
+    text-align: center;
+    margin: 40px 0;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    .results-page {
+        padding: 45px 5%;
+    }
+
+    .result-overview,
+    .media-information,
+    .evidence-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .result-card {
+        padding: 22px;
+    }
+
+    .section-title h2 {
+        font-size: 23px;
+    }
+
+}
+
