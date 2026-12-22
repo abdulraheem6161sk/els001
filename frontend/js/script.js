@@ -905,27 +905,6 @@ function displayProcessingResults(result) {
         );
 
 
-        // ------------------------------------------
-        // 7. TECHNICAL REPORT
-        // ------------------------------------------
-
-        addText(
-            "h3",
-            "7. Detailed Processing Results",
-            container
-        );
-
-        const details = document.createElement("pre");
-
-        details.style.whiteSpace = "pre-wrap";
-        details.style.overflowWrap = "anywhere";
-
-        details.textContent =
-            JSON.stringify(processing, null, 2);
-
-        container.appendChild(details);
-    }
-
 
     // Display results below upload message
 
