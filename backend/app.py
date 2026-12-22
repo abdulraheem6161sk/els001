@@ -225,7 +225,37 @@ def system_info():
             if memory_limit and memory_usage else None
     })
 
+@app.route("/api/runtime-check", methods=["GET"])
+def runtime_check():
+    try:
+        import onnxruntime as ort
 
+        memory_limit = None
+        memory_usage = None
+
+        try:
+            with open("/sys/fs/cgroup/memory.max", "r") as f:
+                memory_limit = int(f.read().strip()) / (1024 * 1024)
+
+            with open("/sys/fs/cgroup/memory.current", "r") as f:
+                memory_usage = int(f.read().strip()) / (1024 * 1024)
+        except Exception:
+            pass
+
+        return {
+            "status": "success",
+            "message": "ONNX Runtime is installed!",
+            "onnxruntime_version": ort.__version__,
+            "available_providers": ort.get_available_providers(),
+            "memory_limit_mb": round(memory_limit, 2) if memory_limit else None,
+            "memory_usage_mb": round(memory_usage, 2) if memory_usage else None
+        }
+
+    except ImportError:
+        return {
+            "status": "error",
+            "message": "ONNX Runtime is not installed. Check Render deployment logs."
+        }, 500
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
