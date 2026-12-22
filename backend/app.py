@@ -190,7 +190,7 @@ def file_too_large(error):
         "status": "error",
         "message": "The uploaded request exceeds the maximum size."
     }), 413
-
+# ELS memory diagnostic endpoint
 @app.route("/api/system-info")
 def system_info():
     memory_limit = None
