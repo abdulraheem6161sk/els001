@@ -327,14 +327,16 @@ analyzeBtn.addEventListener("click", async () => {
         }
 
         showMessage(
-            "Upload successful! Your file is received by ELS. " +
-            "Analysis is not yet implemented.",
-            "success"
-        );
+    "Media uploaded and preprocessing completed successfully!",
+    "success"
+);
 
-        console.log("ELS Upload Response:", result);
+console.log("ELS Upload Response:", result);
 
-        analyzeBtn.textContent = "Uploaded Successfully";
+// Display actual backend results
+displayProcessingResults(result);
+
+analyzeBtn.textContent = "Analysis Completed";
 
     } catch (error) {
 
