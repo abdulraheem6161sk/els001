@@ -266,3 +266,279 @@ footer {
 
 }
 
+
+/* =================================
+   ELS MEDIA UPLOAD PAGE
+================================= */
+
+.upload-page {
+    min-height: 75vh;
+    padding: 70px 8%;
+    background:
+        radial-gradient(
+            circle at top,
+            #20204a,
+            #080d1b 65%
+        );
+}
+
+.upload-heading {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.upload-heading h1 {
+    font-size: clamp(32px, 5vw, 48px);
+    margin: 18px 0;
+}
+
+.upload-heading h1 span {
+    color: #9b87ff;
+}
+
+.upload-heading p {
+    color: #b4bfd1;
+}
+
+.upload-container {
+    max-width: 850px;
+    margin: auto;
+    padding: 35px;
+    background: #111d32;
+    border: 1px solid #293956;
+    border-radius: 18px;
+}
+
+.upload-container > h2 {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+
+/* MEDIA TABS */
+
+.media-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 30px;
+}
+
+.media-tab {
+    padding: 15px;
+    border: 1px solid #35445e;
+    border-radius: 9px;
+    background: #17243c;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.media-tab:hover,
+.media-tab.active {
+    background: #493b88;
+    border-color: #9b87ff;
+}
+
+
+/* DROP ZONE */
+
+.drop-zone {
+    text-align: center;
+    padding: 55px 20px;
+    border: 2px dashed #6657a9;
+    border-radius: 15px;
+    background: #151e36;
+    transition: 0.3s;
+}
+
+.drop-zone.drag-over {
+    background: #28214d;
+    border-color: #a797ff;
+}
+
+.upload-symbol {
+    font-size: 55px;
+    margin-bottom: 15px;
+}
+
+.drop-zone h2 {
+    font-size: 22px;
+    margin-bottom: 8px;
+}
+
+.drop-zone p {
+    color: #aeb9cc;
+    margin: 10px 0;
+}
+
+.browse-btn {
+    display: inline-block;
+    background: #7055e8;
+    padding: 12px 25px;
+    margin: 15px 0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.browse-btn:hover {
+    background: #8b75ff;
+}
+
+.file-info {
+    font-size: 12px;
+}
+
+
+/* SELECTED FILE */
+
+.selected-file {
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-top: 25px;
+    padding: 18px;
+    border-radius: 10px;
+    background: #1b2942;
+    border: 1px solid #35445e;
+}
+
+.file-details {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+}
+
+.file-icon {
+    font-size: 32px;
+}
+
+.file-details h3 {
+    overflow-wrap: anywhere;
+}
+
+.file-details p {
+    color: #aeb9cc;
+    font-size: 13px;
+}
+
+.remove-btn {
+    padding: 9px 14px;
+    color: #ff8585;
+    background: #40212e;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+
+/* MEDIA PREVIEW */
+
+.media-preview {
+    display: none;
+    margin-top: 25px;
+    text-align: center;
+}
+
+.media-preview img,
+.media-preview video {
+    max-width: 100%;
+    max-height: 320px;
+    border-radius: 10px;
+}
+
+.media-preview audio {
+    width: 100%;
+    margin-top: 15px;
+}
+
+
+/* ANALYZE BUTTON */
+
+.analyze-btn {
+    width: 100%;
+    padding: 16px;
+    margin-top: 30px;
+    background: #7055e8;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.analyze-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.analyze-btn:not(:disabled):hover {
+    background: #8b75ff;
+}
+
+.upload-message {
+    text-align: center;
+    color: #aeb9cc;
+    font-size: 13px;
+    margin-top: 15px;
+}
+
+
+/* PRIVACY NOTE */
+
+.privacy-note {
+    max-width: 850px;
+    display: flex;
+    gap: 15px;
+    margin: 30px auto;
+    padding: 20px;
+    background: #111d32;
+    border-radius: 10px;
+    border: 1px solid #293956;
+}
+
+.privacy-note > span {
+    font-size: 25px;
+}
+
+.privacy-note p {
+    color: #aeb9cc;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+    .upload-page {
+        padding: 45px 5%;
+    }
+
+    .upload-container {
+        padding: 20px;
+    }
+
+    .media-tabs {
+        gap: 6px;
+    }
+
+    .media-tab {
+        font-size: 12px;
+        padding: 12px 5px;
+    }
+
+    .drop-zone {
+        padding: 35px 10px;
+    }
+
+    .selected-file {
+        align-items: flex-start;
+    }
+
+}
