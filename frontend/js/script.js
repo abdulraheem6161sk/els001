@@ -87,50 +87,83 @@ function getMediaType(file) {
     return null;
 }
 
+
 function selectFile(file) {
     if (!file) return;
 
+    // Check whether the selected file matches the active tab
+    if (!file.type.startsWith(selectedMediaType + "/")) {
+        showMessage(
+            "Please select a " + selectedMediaType + " file.",
+            true
+        );
+
+        mediaInput.value = "";
+        return;
+    }
+
+    // Identify media type
     const type = getMediaType(file);
 
-    if (!type) {
-        showMessage("Please select a valid image, video or audio file.", true);
+    if (!type || type !== selectedMediaType) {
+        showMessage("Invalid file type. Please select the correct file.", true);
+        mediaInput.value = "";
         return;
     }
 
+    // Check file size
     if (file.size > limits[type]) {
-        showMessage("File size exceeds the allowed limit.", true);
+        showMessage(
+            "File size exceeds the allowed limit.",
+            true
+        );
+
+        mediaInput.value = "";
         return;
     }
 
+    // Store selected file
     currentFile = file;
     currentType = type;
 
+    // Clear previous preview URL
     if (previewURL) {
         URL.revokeObjectURL(previewURL);
     }
 
     previewURL = URL.createObjectURL(file);
 
+    // Display file information
     fileName.textContent = file.name;
-    fileSize.textContent = (file.size / (1024 * 1024)).toFixed(2) + " MB";
+    fileSize.textContent =
+        (file.size / (1024 * 1024)).toFixed(2) + " MB";
+
     fileIcon.textContent = type.toUpperCase();
 
     fileInfo.style.display = "block";
     selectedFile.style.display = "block";
 
+    // Clear previous preview
     mediaPreview.innerHTML = "";
 
     let preview;
 
+    // Image preview
     if (type === "image") {
         preview = document.createElement("img");
         preview.src = previewURL;
         preview.alt = "Selected image preview";
-    } else if (type === "video") {
+    }
+
+    // Video preview
+    else if (type === "video") {
         preview = document.createElement("video");
         preview.controls = true;
         preview.src = previewURL;
-    } else {
+    }
+
+    // Audio preview
+    else if (type === "audio") {
         preview = document.createElement("audio");
         preview.controls = true;
         preview.src = previewURL;
@@ -138,13 +171,19 @@ function selectFile(file) {
 
     preview.style.maxWidth = "100%";
     preview.style.maxHeight = "350px";
+
     mediaPreview.appendChild(preview);
 
+    // Enable analysis
     analyzeBtn.disabled = false;
     analyzeBtn.textContent = "Analyze Media";
 
-    showMessage("File selected successfully. Click Analyze Media.");
+    showMessage(
+        type.toUpperCase() +
+        " file selected successfully. Click Analyze Media."
+    );
 }
+
 
 mediaInput.addEventListener("change", function () {
     selectFile(this.files[0]);
