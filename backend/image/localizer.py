@@ -84,7 +84,7 @@ def generate_image_evidence(file_path, baseline_score, grid_size=3):
             region["normalized_influence"] = 0.0
 
     return {
-        "method": "3x3 Occlusion Sensitivity",
+        "method": f"{grid_size}x{grid_size} Occlusion Sensitivity",
         "grid_size": grid_size,
         "regions_analyzed": len(regions),
         "regions": regions,
