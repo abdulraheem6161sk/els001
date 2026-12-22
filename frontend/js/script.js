@@ -406,6 +406,115 @@ function addText(tag, text, parent) {
 }
 
 
+        // 5. SPECIALIZED EVIDENCE ANALYSIS
+
+        addText("h3", "5. Specialized Evidence Analysis", container);
+
+        const specialized = processing.specialized_evidence || {};
+
+        const analyzers = [
+            {
+                name: "Texture Analysis",
+                key: "texture",
+                metric: "anomaly_score"
+            },
+            {
+                name: "Frequency Analysis",
+                key: "frequency",
+                metric: "anomaly_score"
+            },
+            {
+                name: "Manipulation Analysis",
+                key: "manipulation",
+                metric: "anomaly_score"
+            }
+        ];
+
+        analyzers.forEach(analyzer => {
+
+            const data = specialized[analyzer.key];
+
+            addText("h4", analyzer.name, container);
+
+            if (!data || !Array.isArray(data.regions)) {
+                addText("p", "Analysis unavailable.", container);
+                return;
+            }
+
+            addText(
+                "p",
+                `Regions analyzed: ${data.regions_analyzed ?? data.regions.length}`,
+                container
+            );
+
+            data.regions.forEach(region => {
+
+                const score = Number(
+                    region[analyzer.metric] ?? 0
+                );
+
+                addText(
+                    "p",
+                    `${region.region}: Indicator score ${score.toFixed(2)} / 100`,
+                    container
+                );
+            });
+
+            addText(
+                "p",
+                data.explanation || "Regional variation indicator; not proof of manipulation.",
+                container
+            );
+        });
+
+        // 6. FUSED REGIONAL EVIDENCE
+
+        addText("h3", "6. Combined Evidence Analysis", container);
+
+        const fusion = processing.region_fusion || {};
+        const fusedRegions = Array.isArray(fusion.regions)
+            ? fusion.regions
+            : [];
+
+        if (fusedRegions.length) {
+
+            fusedRegions.forEach(region => {
+
+                addText(
+                    "h4",
+                    `Region: ${region.region}`,
+                    container
+                );
+
+                addText(
+                    "p",
+                    `Combined evidence score: ${Number(region.evidence_score || 0).toFixed(2)} / 100`,
+                    container
+                );
+
+                addText(
+                    "p",
+                    `Assessment: ${region.status || "Under review"}`,
+                    container
+                );
+
+                if (Array.isArray(region.supporting_signals)) {
+                    addText(
+                        "p",
+                        `Supporting signals: ${region.supporting_signals.join(", ") || "None"}`,
+                        container
+                    );
+                }
+            });
+
+        } else {
+            addText(
+                "p",
+                "Combined regional evidence is unavailable.",
+                container
+            );
+        }
+
 // --------------------------------------------------
 // 5. ANALYZE MEDIA
 // --------------------------------------------------
