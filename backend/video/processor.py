@@ -1,4 +1,4 @@
-
+import base64
 import os
 import cv2
 import tempfile
@@ -120,6 +120,7 @@ def analyze_video(file_path):
 
             # Step 5: Localize the highest-scoring frame
             localization_result = None
+            selected_frame_image = None
             localization_status = "failed"
 
             try:
