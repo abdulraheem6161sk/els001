@@ -1,8 +1,10 @@
 
 import os
+
 from PIL import Image, ImageStat, ImageOps
 
 from backend.image.detector import detect_image
+from backend.image.localizer import generate_image_evidence
 
 
 def analyze_image(file_path):
@@ -10,33 +12,33 @@ def analyze_image(file_path):
     if not os.path.exists(file_path):
         raise FileNotFoundError("Image file not found")
 
-    # Step 1: Validate image
+    # Step 1: Validate the image
     with Image.open(file_path) as img:
         img.verify()
 
     # Step 2: Extract image information
     with Image.open(file_path) as img:
+        image_format = img.format
+        original_mode = img.mode
 
         img = ImageOps.exif_transpose(img)
 
         width, height = img.size
-        image_format = img.format
-        color_mode = img.mode
 
         if width <= 0 or height <= 0:
             raise ValueError("Invalid image dimensions")
 
         rgb_image = img.convert("RGB")
-
         statistics = ImageStat.Stat(rgb_image)
+
         channel_means = statistics.mean
 
         image_information = {
-            "format": image_format,
             "width": width,
             "height": height,
-            "color_mode": color_mode,
-            "aspect_ratio": round(width / height, 3),
+            "format": image_format,
+            "color_mode": original_mode,
+            "aspect_ratio": round(width / height, 2),
             "file_size_bytes": os.path.getsize(file_path)
         }
 
@@ -46,24 +48,46 @@ def analyze_image(file_path):
             "average_blue": round(channel_means[2], 2)
         }
 
-    # Step 3: Run AI detection
+    # Step 3: Run AI image detection
+    detection_result = detect_image(file_path)
+
+    # Step 4: Run evidence localization
+    localization_result = None
+    localization_status = "failed"
+
     try:
-        detection_result = detect_image(file_path)
-        detection_status = "success"
+        baseline_score = detection_result["ai_generated_score"]
+
+        localization_result = generate_image_evidence(
+            file_path,
+            baseline_score,
+            grid_size=3
+        )
+
+        localization_status = "success"
 
     except Exception as error:
-        detection_result = {
-            "message": "AI detection failed.",
+        localization_result = {
+            "message": "Evidence localization could not be completed.",
             "error": str(error)
         }
-        detection_status = "failed"
 
-    # Step 4: Return complete results
+    # Step 5: Return combined results
     return {
         "processing_status": "success",
-        "detection_status": detection_status,
+
+        "detection_status": "success",
+
+        "localization_status": localization_status,
+
         "image_information": image_information,
+
         "visual_features": visual_features,
+
         "ai_detection": detection_result,
-        "message": "Image preprocessing and detection attempt completed."
+
+        "evidence_localization": localization_result,
+
+        "message": "Image detection and localization analysis completed."
     }
+
