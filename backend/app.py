@@ -68,7 +68,6 @@ def health():
 @app.route("/api/upload", methods=["POST"])
 def upload_media():
 
-    # Check whether a file was submitted
     if "file" not in request.files:
         return jsonify({
             "status": "error",
@@ -83,7 +82,6 @@ def upload_media():
             "message": "Please select a file."
         }), 400
 
-    # Get file extension
     original_name = secure_filename(file.filename)
 
     extension = (
@@ -91,7 +89,6 @@ def upload_media():
         if "." in original_name else ""
     )
 
-    # Identify media category
     media_type = None
 
     for category, settings in MEDIA_FORMATS.items():
@@ -105,20 +102,17 @@ def upload_media():
             "message": "Unsupported file format."
         }), 400
 
-    # Generate unique filename
     file_id = str(uuid.uuid4())
     saved_name = file_id + "." + extension
     file_path = os.path.join(UPLOAD_FOLDER, saved_name)
 
     try:
-        # Save uploaded file temporarily
+        # Save uploaded file
         file.save(file_path)
 
         file_size = os.path.getsize(file_path)
 
         if file_size == 0:
-            os.remove(file_path)
-
             return jsonify({
                 "status": "error",
                 "message": "The uploaded file is empty."
@@ -127,8 +121,6 @@ def upload_media():
         max_size = MEDIA_FORMATS[media_type]["max_size"]
 
         if file_size > max_size:
-            os.remove(file_path)
-
             return jsonify({
                 "status": "error",
                 "message": (
@@ -137,10 +129,7 @@ def upload_media():
                 )
             }), 413
 
-        # --------------------------------
         # ELS MEDIA PROCESSING ENGINE
-        # --------------------------------
-
         if media_type == "image":
             processing_result = analyze_image(file_path)
 
@@ -153,39 +142,36 @@ def upload_media():
         else:
             raise ValueError("Unknown media type")
 
-        # --------------------------------
         # COMMON API RESPONSE
-        # --------------------------------
-
-        
-return jsonify({
-    "status": "success",
-    "message": "Media analysis completed.",
-    "file_id": file_id,
-    "media_type": media_type,
-    "filename": original_name,
-    "size_bytes": file_size,
-    "analysis_status": "Preprocessing completed",
-    "detection_status": processing_result.get(
-        "detection_status", "Not implemented yet"
-    ),
-    "processing": processing_result
-}), 201
-
+        return jsonify({
+            "status": "success",
+            "message": "Media analysis completed.",
+            "file_id": file_id,
+            "media_type": media_type,
+            "filename": original_name,
+            "size_bytes": file_size,
+            "analysis_status": "Preprocessing completed",
+            "detection_status": processing_result.get(
+                "detection_status",
+                "Not implemented yet"
+            ),
+            "processing": processing_result
+        }), 201
 
     except Exception:
         app.logger.exception("ELS media processing failed")
 
-        if os.path.exists(file_path):
-            os.remove(file_path)
-
         return jsonify({
             "status": "error",
             "message": (
-                "Media upload succeeded, but preprocessing failed. "
+                "Media upload succeeded, but processing failed. "
                 "Please check the file format or try another file."
             )
         }), 422
+
+    finally:
+        if os.path.exists(file_path):
+            os.remove(file_path)
 
 
 @app.errorhandler(413)
@@ -194,9 +180,12 @@ def file_too_large(error):
         "status": "error",
         "message": "The uploaded request exceeds the maximum size."
     }), 413
+
+
 # ELS memory diagnostic endpoint
 @app.route("/api/system-info")
 def system_info():
+
     memory_limit = None
     memory_usage = None
 
@@ -211,10 +200,14 @@ def system_info():
 
     except (OSError, ValueError):
         try:
-            with open("/sys/fs/cgroup/memory/memory.limit_in_bytes", "r") as file:
+            with open(
+                "/sys/fs/cgroup/memory/memory.limit_in_bytes", "r"
+            ) as file:
                 memory_limit = int(file.read().strip())
 
-            with open("/sys/fs/cgroup/memory/memory.usage_in_bytes", "r") as file:
+            with open(
+                "/sys/fs/cgroup/memory/memory.usage_in_bytes", "r"
+            ) as file:
                 memory_usage = int(file.read().strip())
 
         except (OSError, ValueError):
@@ -225,12 +218,16 @@ def system_info():
             if memory_limit else None,
         "memory_usage_mb": round(memory_usage / (1024 * 1024), 2)
             if memory_usage else None,
-        "memory_remaining_mb": round((memory_limit - memory_usage) / (1024 * 1024), 2)
-            if memory_limit and memory_usage else None
+        "memory_remaining_mb": round(
+            (memory_limit - memory_usage) / (1024 * 1024), 2
+        ) if memory_limit and memory_usage else None
     })
 
+
+# ONNX Runtime verification endpoint
 @app.route("/api/runtime-check", methods=["GET"])
 def runtime_check():
+
     try:
         import onnxruntime as ort
 
@@ -238,28 +235,33 @@ def runtime_check():
         memory_usage = None
 
         try:
-            with open("/sys/fs/cgroup/memory.max", "r") as f:
-                memory_limit = int(f.read().strip()) / (1024 * 1024)
+            with open("/sys/fs/cgroup/memory.max", "r") as file:
+                memory_limit = int(file.read().strip()) / (1024 * 1024)
 
-            with open("/sys/fs/cgroup/memory.current", "r") as f:
-                memory_usage = int(f.read().strip()) / (1024 * 1024)
-        except Exception:
+            with open("/sys/fs/cgroup/memory.current", "r") as file:
+                memory_usage = int(file.read().strip()) / (1024 * 1024)
+
+        except (OSError, ValueError):
             pass
 
-        return {
+        return jsonify({
             "status": "success",
             "message": "ONNX Runtime is installed!",
             "onnxruntime_version": ort.__version__,
             "available_providers": ort.get_available_providers(),
-            "memory_limit_mb": round(memory_limit, 2) if memory_limit else None,
-            "memory_usage_mb": round(memory_usage, 2) if memory_usage else None
-        }
+            "memory_limit_mb": round(memory_limit, 2)
+                if memory_limit else None,
+            "memory_usage_mb": round(memory_usage, 2)
+                if memory_usage else None
+        })
 
     except ImportError:
-        return {
+        return jsonify({
             "status": "error",
-            "message": "ONNX Runtime is not installed. Check Render deployment logs."
-        }, 500
+            "message": "ONNX Runtime is not installed."
+        }), 500
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
