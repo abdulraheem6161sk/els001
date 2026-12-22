@@ -3,6 +3,10 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
+from backend.image.processor import analyze_image
+from backend.video.processor import analyze_video
+from backend.audio.processor import analyze_audio
+
 import os
 import uuid
 
@@ -20,7 +24,7 @@ CORS(
     }
 )
 
-# Maximum request size (slightly above 100 MB for multipart overhead)
+# Maximum request size
 app.config["MAX_CONTENT_LENGTH"] = 105 * 1024 * 1024
 
 # Temporary upload folder
@@ -56,7 +60,8 @@ def home():
 def health():
     return jsonify({
         "status": "success",
-        "message": "ELS backend is working"
+        "message": "ELS backend is working",
+        "supported_media": ["image", "video", "audio"]
     })
 
 
@@ -80,7 +85,11 @@ def upload_media():
 
     # Get file extension
     original_name = secure_filename(file.filename)
-    extension = original_name.rsplit(".", 1)[-1].lower() if "." in original_name else ""
+
+    extension = (
+        original_name.rsplit(".", 1)[-1].lower()
+        if "." in original_name else ""
+    )
 
     # Identify media category
     media_type = None
@@ -96,18 +105,20 @@ def upload_media():
             "message": "Unsupported file format."
         }), 400
 
-    # Generate a unique filename
+    # Generate unique filename
     file_id = str(uuid.uuid4())
     saved_name = file_id + "." + extension
     file_path = os.path.join(UPLOAD_FOLDER, saved_name)
 
     try:
-        # Save temporarily and check actual file size
+        # Save uploaded file temporarily
         file.save(file_path)
+
         file_size = os.path.getsize(file_path)
 
         if file_size == 0:
             os.remove(file_path)
+
             return jsonify({
                 "status": "error",
                 "message": "The uploaded file is empty."
@@ -117,29 +128,60 @@ def upload_media():
 
         if file_size > max_size:
             os.remove(file_path)
+
             return jsonify({
                 "status": "error",
-                "message": f"{media_type.capitalize()} file exceeds the size limit."
+                "message": (
+                    f"{media_type.capitalize()} file "
+                    "exceeds the size limit."
+                )
             }), 413
+
+        # --------------------------------
+        # ELS MEDIA PROCESSING ENGINE
+        # --------------------------------
+
+        if media_type == "image":
+            processing_result = analyze_image(file_path)
+
+        elif media_type == "video":
+            processing_result = analyze_video(file_path)
+
+        elif media_type == "audio":
+            processing_result = analyze_audio(file_path)
+
+        else:
+            raise ValueError("Unknown media type")
+
+        # --------------------------------
+        # COMMON API RESPONSE
+        # --------------------------------
 
         return jsonify({
             "status": "success",
-            "message": "File uploaded successfully.",
+            "message": "Media preprocessing completed.",
             "file_id": file_id,
             "media_type": media_type,
             "filename": original_name,
             "size_bytes": file_size,
-            "analysis_status": "Waiting for analysis"
+            "analysis_status": "Preprocessing completed",
+            "detection_status": "Not implemented yet",
+            "processing": processing_result
         }), 201
 
     except Exception:
+        app.logger.exception("ELS media processing failed")
+
         if os.path.exists(file_path):
             os.remove(file_path)
 
         return jsonify({
             "status": "error",
-            "message": "Unable to process the uploaded file."
-        }), 500
+            "message": (
+                "Media upload succeeded, but preprocessing failed. "
+                "Please check the file format or try another file."
+            )
+        }), 422
 
 
 @app.errorhandler(413)
