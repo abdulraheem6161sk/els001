@@ -231,6 +231,7 @@ if encoded_success:
                 "timestamp_seconds": highest_frame["timestamp_seconds"],
                 "score_percentage": highest_frame["score_percentage"]
             },
+            "selected_frame_image": selected_frame_image,
 
             "evidence_localization": localization_result,
 
