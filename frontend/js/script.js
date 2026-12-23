@@ -294,9 +294,15 @@ function drawEvidenceOverlay(
 // --------------------------------------------------
 
 function addText(tag, text, parent) {
+    if (!parent) {
+        console.error("ELS UI ERROR: Missing parent container for:", text);
+        return null;
+    }
+
     const element = document.createElement(tag);
     element.textContent = text;
     parent.appendChild(element);
+
     return element;
 }
 
