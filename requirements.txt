@@ -8,3 +8,4 @@ numpy
 librosa
 soundfile
 onnxruntime
+huggingface_hub
