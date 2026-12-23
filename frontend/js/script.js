@@ -421,7 +421,8 @@ function displayProcessingResults(result) {
             addText(
                 "p",
                 ai.warning ||
-                "Model predictions are estimates, not proof of authenticity."
+                "Model predictions are estimates, not proof of authenticity.",
+                container
             );
         }
 
