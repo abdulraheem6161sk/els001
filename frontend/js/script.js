@@ -450,9 +450,7 @@ if (currentType === "audio") {
         container
     );
 
-    if (uploadMessage) {
-        uploadMessage.insertAdjacentElement("afterend", container);
-    }
+    insertResults(container);
 
     return;
 }
