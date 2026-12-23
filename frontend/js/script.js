@@ -312,6 +312,126 @@ function displayProcessingResults(result) {
     container.id = "elsResults";
 
     const processing = result.processing;
+    
+    // AUDIO ANALYSIS RESULTS
+    if (currentType === "audio") {
+
+        addText("h2", "ELS Audio Analysis Report", container);
+
+        if (!processing) {
+            addText("p", "Audio analysis results are unavailable.", container);
+        } else {
+            const ai = processing.ai_detection || {};
+            const info = processing.audio_information || {};
+            const intervals = Array.isArray(processing.audio_intervals)
+                ? processing.audio_intervals
+                : [];
+
+            addText("h3", "1. AI Audio Detection", container);
+
+            addText(
+                "h2",
+                `Prediction: ${ai.prediction || "Unavailable"}`,
+                container
+            );
+
+            addText(
+                "h3",
+                `AI-generated score: ${
+                    ai.ai_generated_score ?? "Unavailable"
+                }%`,
+                container
+            );
+
+            addText(
+                "p",
+                `Real audio score: ${ai.real_audio_score ?? "Unavailable"}%`,
+                container
+            );
+
+            addText(
+                "p",
+                ai.interpretation || "No interpretation available.",
+                container
+            );
+
+            addText("h3", "2. Audio Information", container);
+
+            addText(
+                "p",
+                `Duration: ${info.duration_seconds ?? "N/A"} seconds`,
+                container
+            );
+
+            addText(
+                "p",
+                `Sample rate: ${info.sample_rate ?? "N/A"} Hz`,
+                container
+            );
+
+            addText(
+                "p",
+                `Channels: ${info.channels ?? "N/A"}`,
+                container
+            );
+
+            addText("h3", "3. Audio Evidence Localization", container);
+
+            if (intervals.length) {
+                intervals.forEach((interval, index) => {
+
+                    const item = document.createElement("div");
+                    item.style.padding = "12px";
+                    item.style.margin = "10px 0";
+                    item.style.border = "1px solid #ccc";
+                    item.style.borderRadius = "8px";
+
+                    addText(
+                        "h4",
+                        `Audio Segment ${index + 1}`,
+                        item
+                    );
+
+                    addText(
+                        "p",
+                        `Time: ${interval.start_seconds}s - ${interval.end_seconds}s`,
+                        item
+                    );
+
+                    addText(
+                        "p",
+                        `AI-generated score: ${interval.fake_probability}%`,
+                        item
+                    );
+
+                    addText(
+                        "p",
+                        `Model assessment: ${interval.model_prediction}`,
+                        item
+                    );
+
+                    container.appendChild(item);
+                });
+            } else {
+                addText("p", "No audio intervals available.", container);
+            }
+
+            addText("h3", "4. Important Interpretation", container);
+
+            addText(
+                "p",
+                ai.warning ||
+                "Model predictions are estimates, not proof of authenticity."
+            );
+        }
+
+        if (uploadMessage) {
+            uploadMessage.insertAdjacentElement("afterend", container);
+        }
+
+        return;
+    }
+
 
     addText("h2", "ELS Analysis Report", container);
 
