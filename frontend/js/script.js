@@ -319,6 +319,145 @@ function displayProcessingResults(result) {
 
     const processing = result.processing;
     
+// AUDIO-SPECIFIC RESULTS
+if (currentType === "audio") {
+
+    addText("h2", "ELS Audio Analysis Report", container);
+
+    const ai = processing?.ai_detection || {};
+    const info = processing?.audio_information || {};
+
+    const intervals = Array.isArray(processing?.audio_intervals)
+        ? processing.audio_intervals
+        : [];
+
+    // 1. AI DETECTION
+    addText("h3", "1. AI Detection Result", container);
+
+    const score = Number(ai.ai_generated_score);
+
+    addText(
+        "h2",
+        Number.isFinite(score)
+            ? `AI-generated likelihood: ${score.toFixed(2)}%`
+            : "AI-generated likelihood: Unavailable",
+        container
+    );
+
+    addText(
+        "p",
+        ai.interpretation || "No interpretation available.",
+        container
+    );
+
+    addText(
+        "p",
+        `Prediction: ${ai.prediction || "Unavailable"}`,
+        container
+    );
+
+    // 2. EVIDENCE LOCALIZATION
+    addText("h3", "2. Evidence Localization", container);
+
+    addText(
+        "p",
+        "Audio is analyzed in separate four-second windows.",
+        container
+    );
+
+    // 3. STRONGEST EVIDENCE
+    addText("h3", "3. Strongest Evidence Segment", container);
+
+    if (intervals.length > 0) {
+
+        const strongest = intervals.reduce((best, current) =>
+            Number(current.fake_probability || 0) >
+            Number(best.fake_probability || 0)
+                ? current
+                : best
+        );
+
+        addText(
+            "p",
+            `Segment: ${strongest.start_seconds}s - ${strongest.end_seconds}s`,
+            container
+        );
+
+        addText(
+            "p",
+            `AI-generated score: ${strongest.fake_probability}%`,
+            container
+        );
+
+    } else {
+        addText("p", "No audio intervals available.", container);
+    }
+
+    // 4. REGION-WISE BREAKDOWN
+    addText("h3", "4. Audio Segment Breakdown", container);
+
+    intervals.forEach((interval, index) => {
+
+        const item = document.createElement("div");
+
+        item.style.padding = "12px";
+        item.style.margin = "10px 0";
+        item.style.border = "1px solid #ccc";
+        item.style.borderRadius = "8px";
+
+        addText("h4", `Audio Segment ${index + 1}`, item);
+
+        addText(
+            "p",
+            `Time: ${interval.start_seconds}s - ${interval.end_seconds}s`,
+            item
+        );
+
+        addText(
+            "p",
+            `AI-generated score: ${interval.fake_probability}%`,
+            item
+        );
+
+        addText(
+            "p",
+            `Real audio score: ${interval.real_probability}%`,
+            item
+        );
+
+        addText(
+            "p",
+            `Model assessment: ${interval.model_prediction || "Unavailable"}`,
+            item
+        );
+
+        container.appendChild(item);
+    });
+
+    // 5. AUDIO INFORMATION
+    addText("h3", "5. Audio Information", container);
+
+    addText("p", `Duration: ${info.duration_seconds ?? "N/A"} seconds`, container);
+    addText("p", `Sample rate: ${info.sample_rate ?? "N/A"} Hz`, container);
+    addText("p", `Channels: ${info.channels ?? "N/A"}`, container);
+
+    // 6. INTERPRETATION
+    addText("h3", "6. Important Interpretation", container);
+
+    addText(
+        "p",
+        ai.warning || "Model predictions are estimates, not proof of authenticity.",
+        container
+    );
+
+    if (uploadMessage) {
+        uploadMessage.insertAdjacentElement("afterend", container);
+    }
+
+    return;
+}
+
+    
     // AUDIO ANALYSIS RESULTS
     if (currentType === "audio") {
 
