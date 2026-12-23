@@ -1,174 +1,105 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Upload Media | ELS</title>
-
     <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
 
-    <!-- NAVIGATION -->
-    <header class="navbar">
+<header class="navbar">
+    <div class="logo">ELS<span>.</span></div>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="index.html#about">About</a>
+        <a href="index.html#features">Features</a>
+    </nav>
+    <a href="upload.html" class="nav-btn">Upload Media</a>
+</header>
 
-        <div class="logo">ELS<span>.</span></div>
+<main class="upload-page">
 
-        <nav>
-            <a href="index.html">Home</a>
-            <a href="index.html#about">About</a>
-            <a href="index.html#features">Features</a>
-        </nav>
+    <div class="upload-heading">
+        <span class="tag">EVIDENCE LOCALIZATION SYSTEM</span>
+        <h1>Analyze Your <span>Digital Media</span></h1>
+        <p>
+            Upload an image, video or audio recording.
+            ELS will analyze the media and identify suspicious evidence.
+        </p>
+    </div>
 
-        <a href="upload.html" class="nav-btn">Upload Media</a>
+    <section class="upload-container">
 
-    </header>
+        <h2>Select Media Type</h2>
 
-
-    <!-- UPLOAD PAGE -->
-    <main class="upload-page">
-
-        <div class="upload-heading">
-
-            <span class="tag">EVIDENCE LOCALIZATION SYSTEM</span>
-
-            <h1>Analyze Your <span>Digital Media</span></h1>
-
-            <p>
-                Upload an image, video or audio recording.
-                ELS will prepare your media for authenticity analysis.
-            </p>
-
+        <div class="media-tabs">
+            <button class="media-tab active" data-type="image">🖼️ Image</button>
+            <button class="media-tab" data-type="video">🎬 Video</button>
+            <button class="media-tab" data-type="audio">🎙️ Audio</button>
         </div>
 
+        <div class="drop-zone" id="dropZone">
+            <div class="upload-symbol">☁️</div>
+            <h2>Drag and Drop Your File</h2>
+            <p>or browse files from your device</p>
 
-        <!-- MEDIA TYPE SELECTION -->
-        <section class="upload-container">
+            <label for="mediaInput" class="browse-btn">
+                Browse Files
+            </label>
 
-            <h2>Select Media Type</h2>
+            <input type="file" id="mediaInput"
+                   accept=".jpg,.jpeg,.png,.webp" hidden>
 
-            <div class="media-tabs">
-
-                <button class="media-tab active"
-                    data-type="image">
-                    🖼️ Image
-                </button>
-
-                <button class="media-tab"
-                    data-type="video">
-                    🎬 Video
-                </button>
-
-                <button class="media-tab"
-                    data-type="audio">
-                    🎙️ Audio
-                </button>
-
-            </div>
-
-
-            <!-- DROP ZONE -->
-            <div class="drop-zone" id="dropZone">
-
-                <div class="upload-symbol">☁️</div>
-
-                <h2>Drag and Drop Your File</h2>
-
-                <p>or browse files from your device</p>
-
-                <label for="mediaInput" class="browse-btn">
-                    Browse Files
-                </label>
-
-                <input
-                    type="file"
-                    id="mediaInput"
-                    accept=".jpg,.jpeg,.png,.webp"
-                    hidden
-                >
-
-                <p class="file-info" id="fileInfo">
-                    Supported formats: JPG, PNG, WEBP
-                </p>
-
-            </div>
-
-
-            <!-- SELECTED FILE -->
-            <div class="selected-file" id="selectedFile">
-
-                <div class="file-details">
-
-                    <div class="file-icon" id="fileIcon">📄</div>
-
-                    <div>
-                        <h3 id="fileName">Selected file</h3>
-                        <p id="fileSize">File size</p>
-                    </div>
-
-                </div>
-
-                <button id="removeFile" class="remove-btn">
-                    Remove
-                </button>
-
-            </div>
-
-
-            <!-- MEDIA PREVIEW -->
-            <div id="mediaPreview" class="media-preview"></div>
-
-
-            <!-- ANALYZE BUTTON -->
-            <button id="analyzeBtn" class="analyze-btn" disabled>
-                Prepare for Analysis →
-            </button>
-
-            <p id="uploadMessage" class="upload-message">
-                Select a media file to continue.
+            <p class="file-info" id="fileInfo">
+                Supported formats: JPG, PNG, WEBP
             </p>
+        </div>
 
-        </section>
-
-
-        <!-- PRIVACY NOTE -->
-        <section class="privacy-note">
-
-            <span>🔒</span>
-
-            <div>
-                <h3>Your Media, Your Privacy</h3>
-
-                <p>
-                    This is the frontend upload stage.
-                    Actual server-side processing and secure
-                    storage will be implemented in later stages.
-                </p>
+        <div class="selected-file" id="selectedFile">
+            <div class="file-details">
+                <div class="file-icon" id="fileIcon">📄</div>
+                <div>
+                    <h3 id="fileName">Selected file</h3>
+                    <p id="fileSize">File size</p>
+                </div>
             </div>
+            <button id="removeFile" class="remove-btn">Remove</button>
+        </div>
 
-        </section>
+        <div id="mediaPreview" class="media-preview"></div>
 
-    </main>
+        <button id="analyzeBtn" class="analyze-btn" disabled>
+            Analyze Media →
+        </button>
 
-
-    <footer>
-
-        <h2>ELS<span>.</span></h2>
-
-        <p>Evidence Localization System</p>
-
-        <p class="footer-copy">
-            © 2026 ELS Project
+        <p id="uploadMessage" class="upload-message">
+            Select a media file to continue.
         </p>
 
-    </footer>
+    </section>
 
+    <section class="privacy-note">
+        <span>🔒</span>
+        <div>
+            <h3>Your Media, Your Privacy</h3>
+            <p>
+                Your uploaded media is processed by the ELS backend
+                for authenticity analysis and evidence localization.
+            </p>
+        </div>
+    </section>
 
-    <script src="js/script.js"></script>
-    
+</main>
+
+<footer>
+    <h2>ELS<span>.</span></h2>
+    <p>Evidence Localization System</p>
+    <p class="footer-copy">© 2026 ELS Project</p>
+</footer>
+
+<script src="js/script.js"></script>
+
 </body>
 </html>
