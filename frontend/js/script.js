@@ -32,7 +32,6 @@ const limits = {
     audio: 25 * 1024 * 1024
 };
 
-
 // --------------------------------------------------
 // 1. COMMON FUNCTIONS
 // --------------------------------------------------
@@ -44,8 +43,6 @@ function showMessage(message, isError = false) {
     uploadMessage.style.color = isError ? "red" : "green";
 }
 
-
-
 function getMediaType(file) {
     const mimeType = (file.type || "").toLowerCase();
     const extension = file.name.split(".").pop().toLowerCase();
@@ -54,12 +51,10 @@ function getMediaType(file) {
     const videoExtensions = ["mp4", "mov", "avi"];
     const audioExtensions = ["mp3", "wav", "m4a", "ogg", "mpeg", "mpga"];
 
-    // Use the file extension first
     if (audioExtensions.includes(extension)) return "audio";
     if (imageExtensions.includes(extension)) return "image";
     if (videoExtensions.includes(extension)) return "video";
 
-    // MIME type fallback
     if (mimeType.startsWith("image/")) return "image";
     if (mimeType.startsWith("video/")) return "video";
     if (mimeType.startsWith("audio/")) return "audio";
@@ -92,71 +87,43 @@ function clearSelectedFile() {
     }
 }
 
-
 // --------------------------------------------------
 // 2. MEDIA TYPE TABS
 // --------------------------------------------------
 
 mediaTabs.forEach(tab => {
-
     tab.addEventListener("click", () => {
-
         selectedMediaType = tab.dataset.type;
 
-        mediaTabs.forEach(item => {
-            item.classList.remove("active");
-        });
-
+        mediaTabs.forEach(item => item.classList.remove("active"));
         tab.classList.add("active");
 
-        mediaInput.accept =
-            mediaAcceptTypes[selectedMediaType];
+        mediaInput.accept = mediaAcceptTypes[selectedMediaType];
 
         clearSelectedFile();
-
-        showMessage(
-            `Select a ${selectedMediaType} file to continue.`
-        );
+        showMessage(`Select a ${selectedMediaType} file to continue.`);
     });
 });
 
 mediaInput.accept = mediaAcceptTypes.image;
-
 
 // --------------------------------------------------
 // 3. FILE SELECTION AND PREVIEW
 // --------------------------------------------------
 
 function selectFile(file) {
-
     if (!file) return;
 
     const type = getMediaType(file);
-    console.log("AUDIO DEBUG:", {
-    name: file.name,
-    mimeType: file.type,
-    detectedType: type,
-    selectedMediaType: selectedMediaType
-});
 
     if (!type || type !== selectedMediaType) {
-
-        showMessage(
-            `Please select a valid ${selectedMediaType} file.`,
-            true
-        );
-
+        showMessage(`Please select a valid ${selectedMediaType} file.`, true);
         mediaInput.value = "";
         return;
     }
 
     if (file.size > limits[type]) {
-
-        showMessage(
-            "File size exceeds the allowed limit.",
-            true
-        );
-
+        showMessage("File size exceeds the allowed limit.", true);
         mediaInput.value = "";
         return;
     }
@@ -164,17 +131,12 @@ function selectFile(file) {
     currentFile = file;
     currentType = type;
 
-    if (previewURL) {
-        URL.revokeObjectURL(previewURL);
-    }
+    if (previewURL) URL.revokeObjectURL(previewURL);
 
     previewURL = URL.createObjectURL(file);
 
     fileName.textContent = file.name;
-
-    fileSize.textContent =
-        (file.size / (1024 * 1024)).toFixed(2) + " MB";
-
+    fileSize.textContent = (file.size / (1024 * 1024)).toFixed(2) + " MB";
     fileIcon.textContent = type.toUpperCase();
 
     fileInfo.style.display = "block";
@@ -185,19 +147,14 @@ function selectFile(file) {
     let preview;
 
     if (type === "image") {
-
         preview = document.createElement("img");
         preview.src = previewURL;
         preview.alt = "Selected image preview";
-
     } else if (type === "video") {
-
         preview = document.createElement("video");
         preview.controls = true;
         preview.src = previewURL;
-
     } else {
-
         preview = document.createElement("audio");
         preview.controls = true;
         preview.src = previewURL;
@@ -212,25 +169,15 @@ function selectFile(file) {
     analyzeBtn.disabled = false;
     analyzeBtn.textContent = "Analyze Media";
 
-    showMessage(
-        `${type.toUpperCase()} file selected successfully. Click Analyze Media.`
-    );
+    showMessage(`${type.toUpperCase()} file selected successfully. Click Analyze Media.`);
 }
-
-
-// File picker
 
 mediaInput.addEventListener("change", function () {
     selectFile(this.files[0]);
 });
 
-
-// Drag and drop
-
 if (dropZone) {
-
     dropZone.addEventListener("click", function (event) {
-
         if (
             event.target !== mediaInput &&
             !event.target.closest(".browse-btn")
@@ -244,26 +191,17 @@ if (dropZone) {
     });
 
     dropZone.addEventListener("drop", function (event) {
-
         event.preventDefault();
-
         selectFile(event.dataTransfer.files[0]);
     });
 }
 
-
-// Remove selected file
-
 if (removeFile) {
-
     removeFile.addEventListener("click", function () {
-
         clearSelectedFile();
-
         showMessage("Select a media file to continue.");
     });
 }
-
 
 // --------------------------------------------------
 // 4. EVIDENCE OVERLAY VISUALIZATION
@@ -276,14 +214,8 @@ function drawEvidenceOverlay(
     coordinateWidth = null,
     coordinateHeight = null
 ) {
-
     if (!imageSource || !regions.length) {
-        addText(
-            "p",
-            "Evidence visualization is unavailable.",
-            parent
-        );
-
+        addText("p", "Evidence visualization is unavailable.", parent);
         return;
     }
 
@@ -300,19 +232,12 @@ function drawEvidenceOverlay(
     const image = new Image();
 
     image.onload = function () {
-
         canvas.width = image.naturalWidth;
         canvas.height = image.naturalHeight;
 
         const ctx = canvas.getContext("2d");
 
-        ctx.drawImage(
-            image,
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        );
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
 
         const scaleX = coordinateWidth
             ? canvas.width / coordinateWidth
@@ -323,7 +248,6 @@ function drawEvidenceOverlay(
             : 1;
 
         regions.forEach(region => {
-
             const x1 = Number(region.x1) * scaleX;
             const y1 = Number(region.y1) * scaleY;
             const x2 = Number(region.x2) * scaleX;
@@ -331,41 +255,20 @@ function drawEvidenceOverlay(
 
             const influence = Math.max(
                 0,
-                Math.min(
-                    100,
-                    Number(region.normalized_influence) || 0
-                )
+                Math.min(100, Number(region.normalized_influence) || 0)
             );
-
-            // Green = lower influence
-            // Yellow = medium influence
-            // Red = higher influence
 
             const hue = 120 - influence * 1.2;
 
-            ctx.fillStyle =
-                `hsla(${hue}, 90%, 50%, 0.42)`;
-
-            ctx.fillRect(
-                x1,
-                y1,
-                x2 - x1,
-                y2 - y1
-            );
+            ctx.fillStyle = `hsla(${hue}, 90%, 50%, 0.42)`;
+            ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
 
             ctx.strokeStyle = "#ffffff";
             ctx.lineWidth = 2;
-
-            ctx.strokeRect(
-                x1,
-                y1,
-                x2 - x1,
-                y2 - y1
-            );
+            ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
 
             ctx.fillStyle = "#ffffff";
             ctx.font = "bold 16px Arial";
-
             ctx.shadowColor = "#000000";
             ctx.shadowBlur = 4;
 
@@ -380,158 +283,28 @@ function drawEvidenceOverlay(
     };
 
     image.onerror = function () {
-
-        addText(
-            "p",
-            "Unable to display the evidence visualization.",
-            parent
-        );
+        addText("p", "Unable to display the evidence visualization.", parent);
     };
 
     image.src = imageSource;
 }
 
-
-// Helper to create report text
+// --------------------------------------------------
+// 5. HELPER FUNCTION
+// --------------------------------------------------
 
 function addText(tag, text, parent) {
-
     const element = document.createElement(tag);
-
     element.textContent = text;
-
     parent.appendChild(element);
-
     return element;
 }
 
-
-      
-        // 6. FUSED REGIONAL EVIDENCE
-
-        addText("h3", "6. Combined Evidence Analysis", container);
-
-        const fusion = processing.region_fusion || {};
-        const fusedRegions = Array.isArray(fusion.regions)
-            ? fusion.regions
-            : [];
-
-        if (fusedRegions.length) {
-
-            fusedRegions.forEach(region => {
-
-                addText(
-                    "h4",
-                    `Region: ${region.region}`,
-                    container
-                );
-
-                addText(
-                    "p",
-                    `Combined evidence score: ${Number(region.evidence_score || 0).toFixed(2)} / 100`,
-                    container
-                );
-
-                addText(
-                    "p",
-                    `Assessment: ${region.status || "Under review"}`,
-                    container
-                );
-
-                if (Array.isArray(region.supporting_signals)) {
-                    addText(
-                        "p",
-                        `Supporting signals: ${region.supporting_signals.join(", ") || "None"}`,
-                        container
-                    );
-                }
-            });
-
-        } else {
-            addText(
-                "p",
-                "Combined regional evidence is unavailable.",
-                container
-            );
-        }
-
-// --------------------------------------------------
-// 5. ANALYZE MEDIA
-// --------------------------------------------------
-
-if (analyzeBtn) {
-
-    analyzeBtn.addEventListener("click", async function () {
-
-        if (!currentFile) {
-
-            showMessage(
-                "Select a media file to continue.",
-                true
-            );
-
-            return;
-        }
-
-        const formData = new FormData();
-
-        formData.append("file", currentFile);
-
-        analyzeBtn.disabled = true;
-        analyzeBtn.textContent = "Analyzing...";
-
-        showMessage(
-            "Uploading media and running analysis. Please wait..."
-        );
-
-        try {
-
-            const response = await fetch(API_URL, {
-                method: "POST",
-                body: formData
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-
-                throw new Error(
-                    result.message || "Upload or analysis failed."
-                );
-            }
-
-            displayProcessingResults(result);
-
-            analyzeBtn.textContent = "Analysis Completed";
-
-            showMessage("Analysis completed successfully.");
-
-        } catch (error) {
-
-            console.error("ELS upload error:", error);
-
-            showMessage(
-                "Error: " + error.message,
-                true
-            );
-
-            analyzeBtn.disabled = false;
-            analyzeBtn.textContent = "Try Again";
-        }
-    });
-}
-
-
 // --------------------------------------------------
 // 6. DISPLAY PROCESSING RESULTS
-// -------------------------------------------------
-
- // --------------------------------------------------
- // 6. DISPLAY PROCESSING RESULTS
- // --------------------------------------------------
+// --------------------------------------------------
 
 function displayProcessingResults(result) {
-
     const oldResults = document.getElementById("elsResults");
     if (oldResults) oldResults.remove();
 
@@ -549,7 +322,6 @@ function displayProcessingResults(result) {
             container
         );
     } else {
-
         const ai = processing.ai_detection || {};
         const localization = processing.evidence_localization || {};
 
@@ -582,15 +354,9 @@ function displayProcessingResults(result) {
         addText("h3", "2. Evidence Localization", container);
 
         if (currentType === "image" && previewURL && regions.length) {
-
-            drawEvidenceOverlay(
-                previewURL,
-                regions,
-                container
-            );
+            drawEvidenceOverlay(previewURL, regions, container);
 
         } else if (currentType === "video") {
-
             addText(
                 "p",
                 "The system analyzed selected video frames using the image detection model.",
@@ -612,11 +378,9 @@ function displayProcessingResults(result) {
             }
 
             if (frames.length) {
-
                 addText("h4", "Sampled Frame Results", container);
 
                 frames.forEach(frame => {
-
                     if (frame.analysis_status !== "success") return;
 
                     addText(
@@ -630,7 +394,6 @@ function displayProcessingResults(result) {
             const selectedFrameImage = processing.selected_frame_image;
 
             if (selectedFrameImage && regions.length) {
-
                 addText("h4", "Selected Frame Evidence Overlay", container);
 
                 const videoInfo = processing.video_information || {};
@@ -642,7 +405,6 @@ function displayProcessingResults(result) {
                     Number(videoInfo.width) || null,
                     Number(videoInfo.height) || null
                 );
-
             } else {
                 addText(
                     "p",
@@ -670,7 +432,6 @@ function displayProcessingResults(result) {
         let strongestRegion = null;
 
         if (validRegions.length) {
-
             strongestRegion = validRegions.reduce((best, region) =>
                 Number(region.normalized_influence) >
                 Number(best.normalized_influence)
@@ -689,7 +450,6 @@ function displayProcessingResults(result) {
                 `Relative influence: ${Number(strongestRegion.normalized_influence).toFixed(2)} / 100`,
                 container
             );
-
         } else {
             addText(
                 "p",
@@ -703,7 +463,6 @@ function displayProcessingResults(result) {
         addText("h3", "4. Region-wise Evidence Breakdown", container);
 
         if (validRegions.length) {
-
             const table = document.createElement("table");
             table.style.width = "100%";
             table.style.borderCollapse = "collapse";
@@ -721,7 +480,6 @@ function displayProcessingResults(result) {
             table.appendChild(header);
 
             validRegions.forEach(region => {
-
                 const row = document.createElement("tr");
 
                 const values = [
@@ -777,8 +535,7 @@ function displayProcessingResults(result) {
 
         addText(
             "p",
-            "Higher regional influence means masking that region changed the detector output more. It does not prove that the region is fake."
-            ,
+            "Higher regional influence means masking that region changed the detector output more. It does not prove that the region is fake.",
             container
         );
     }
@@ -787,8 +544,58 @@ function displayProcessingResults(result) {
         uploadMessage.insertAdjacentElement("afterend", container);
     }
 }
-    
-// 7. INITIAL PAGE STATE
+
+// --------------------------------------------------
+// 7. ANALYZE MEDIA
+// --------------------------------------------------
+
+if (analyzeBtn) {
+    analyzeBtn.addEventListener("click", async function () {
+        if (!currentFile) {
+            showMessage("Select a media file to continue.", true);
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", currentFile);
+
+        analyzeBtn.disabled = true;
+        analyzeBtn.textContent = "Analyzing...";
+
+        showMessage("Uploading media and running analysis. Please wait...");
+
+        try {
+            const response = await fetch(API_URL, {
+                method: "POST",
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Upload or analysis failed.");
+            }
+
+            console.log("ELS API RESPONSE:", result);
+
+            displayProcessingResults(result);
+
+            analyzeBtn.textContent = "Analysis Completed";
+            showMessage("Analysis completed successfully.");
+
+        } catch (error) {
+            console.error("ELS upload error:", error);
+
+            showMessage("Error: " + error.message, true);
+
+            analyzeBtn.disabled = false;
+            analyzeBtn.textContent = "Try Again";
+        }
+    });
+}
+
+// --------------------------------------------------
+// 8. INITIAL PAGE STATE
 // --------------------------------------------------
 
 if (analyzeBtn) {
